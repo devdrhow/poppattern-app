@@ -3,23 +3,28 @@ import { Platform, StyleSheet, View } from "react-native";
 import Svg, { Circle, Ellipse, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
 import { Brand } from "@/constants/brand";
-import { CITIES, cityById } from "@/data/cities";
+import { CITIES, cityById, cityFigures } from "@/data/cities";
 import { CITY_XY, REGION_BOX, US_STATES, fitBox } from "@/data/map-geometry";
 import type { City, MapLayer, MapMetric, RegionFilter } from "@/data/types";
-import { pct, usd } from "@/lib/format";
+import { canDisplay } from "@/lib/reliability";
 
-function metricValue(city: City, metric: MapMetric): string {
-  if (metric === "npp") return "NPP " + usd(city.npp);
-  if (metric === "share") return "Black share " + pct(city.blackShare);
-  if (metric === "home") return "Black homeownership " + pct(city.home);
-  return "Median rent " + usd(city.rent);
+function metricKey(metric: MapMetric) {
+  if (metric === "share") return "share";
+  if (metric === "home") return "home";
+  if (metric === "rent") return "rent";
+  return "npp";
 }
 
-function metricNumber(city: City, metric: MapMetric): number {
-  if (metric === "npp") return city.npp;
-  if (metric === "share") return city.blackShare;
-  if (metric === "home") return city.home;
-  return city.rent;
+function metricValue(city: City, metric: MapMetric): string {
+  const figure = cityFigures(city)[metricKey(metric)];
+  if (figure.tier === "hide") return "Not enough reliable data";
+  return figure.label + " " + figure.display;
+}
+
+function metricNumber(city: City, metric: MapMetric): number | null {
+  const figure = cityFigures(city)[metricKey(metric)];
+  if (!canDisplay(figure.tier) || figure.value == null) return null;
+  return figure.value;
 }
 
 function xyOf(city: City): [number, number] {
@@ -43,9 +48,13 @@ export function UsMap({
 }) {
   const model = useMemo(() => {
     const shown = CITIES.filter((city) => region === "All" || city.region === region);
-    const ranked = [...shown].sort((a, b) =>
-      metric === "rent" ? a.rent - b.rent : metricNumber(b, metric) - metricNumber(a, metric),
-    );
+    const ranked = [...shown]
+      .filter((city) => metricNumber(city, metric) != null && cityFigures(city)[metricKey(metric)].tier === "show")
+      .sort((a, b) => {
+        const av = metricNumber(a, metric) ?? 0;
+        const bv = metricNumber(b, metric) ?? 0;
+        return metric === "rent" ? av - bv : bv - av;
+      });
     const topCut = Math.ceil(ranked.length / 4);
     const topIds = new Set(ranked.slice(0, topCut).map((city) => city.id));
     const jobIds = new Set(
@@ -63,11 +72,12 @@ export function UsMap({
       vy = Math.min(Math.max(sy - vh / 2, base[1] - 40), base[1] + base[3] + 40 - vh);
     }
     const u = 2.2 * Math.sqrt(vw / 960);
-    const vals = shown.map((city) => metricNumber(city, metric));
-    const vmin = Math.min(...vals);
-    const vmax = Math.max(...vals);
+    const vals = shown.map((city) => metricNumber(city, metric)).filter((value): value is number => value != null);
+    const vmin = vals.length ? Math.min(...vals) : 0;
+    const vmax = vals.length ? Math.max(...vals) : 1;
     const pinR = (city: City) => {
       const value = metricNumber(city, metric);
+      if (value == null) return 4 * u;
       const t = vmax > vmin ? (value - vmin) / (vmax - vmin) : 0.5;
       const s = metric === "rent" ? 1 - t : t;
       return (4 + 4 * s) * u;

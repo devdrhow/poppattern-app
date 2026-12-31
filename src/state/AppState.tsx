@@ -14,6 +14,7 @@ import { TUTORIAL, TAB_HREF } from "@/data/tutorial";
 import type {
   ArPermission,
   ArScene,
+  LifeStage,
   MapLayer,
   MapMetric,
   RegionFilter,
@@ -22,6 +23,14 @@ import type {
 } from "@/data/types";
 
 const TOUR_KEY = "poppattern.tourSeen";
+const ONBOARD_KEY = "poppattern.onboarding";
+const SAVED_KEY = "poppattern.saved";
+
+interface OnboardingRecord {
+  done: boolean;
+  stage: LifeStage;
+  homeId: string | null;
+}
 
 interface AppStateValue {
   query: string;
@@ -64,6 +73,25 @@ interface AppStateValue {
   closeTour: () => void;
   nextStep: () => void;
   reopenTour: () => void;
+  stage: LifeStage;
+  setStage: (v: LifeStage) => void;
+  onboardingOpen: boolean;
+  completeOnboarding: (stage: LifeStage, homeId: string | null) => void;
+  skipOnboarding: () => void;
+  reopenOnboarding: () => void;
+  savedIds: string[];
+  isSaved: (id: string) => boolean;
+  toggleSave: (id: string) => void;
+  removeSaved: (id: string) => void;
+  undoRemove: () => void;
+  lastRemoved: string | null;
+  savedOpen: boolean;
+  setSavedOpen: (v: boolean) => void;
+  shareCityId: string | null;
+  setShareCityId: (v: string | null) => void;
+  detailsOpen: boolean;
+  setDetailsOpen: (v: boolean) => void;
+  prefsReady: boolean;
 }
 
 const AppStateContext = createContext<AppStateValue | null>(null);
@@ -87,20 +115,53 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [privacyFirst, setPrivacyFirst] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [tourStep, setTourStep] = useState(0);
-  const [tourReady, setTourReady] = useState(false);
+  const [tourSeen, setTourSeen] = useState(true);
+  const [stage, setStageState] = useState<LifeStage>("all");
+  const [onboardingDone, setOnboardingDone] = useState(true);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [lastRemoved, setLastRemoved] = useState<string | null>(null);
+  const [savedOpen, setSavedOpen] = useState(false);
+  const [shareCityId, setShareCityId] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [prefsReady, setPrefsReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    AsyncStorage.getItem(TOUR_KEY)
-      .then((value) => {
+    Promise.all([AsyncStorage.getItem(TOUR_KEY), AsyncStorage.getItem(ONBOARD_KEY), AsyncStorage.getItem(SAVED_KEY)])
+      .then(([tour, onboard, saved]) => {
         if (cancelled) return;
-        if (value !== "1") setTourOpen(true);
-        setTourReady(true);
+        const seen = tour === "1";
+        setTourSeen(seen);
+        let done = false;
+        if (onboard) {
+          try {
+            const parsed = JSON.parse(onboard) as OnboardingRecord;
+            done = !!parsed.done;
+            setOnboardingDone(done);
+            if (parsed.stage) setStageState(parsed.stage);
+            if (parsed.homeId) setHomeId(parsed.homeId);
+          } catch {
+            setOnboardingDone(false);
+          }
+        } else {
+          setOnboardingDone(false);
+        }
+        if (done && !seen) setTourOpen(true);
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved) as string[];
+            if (Array.isArray(parsed)) setSavedIds(parsed);
+          } catch {
+            setSavedIds([]);
+          }
+        }
+        setPrefsReady(true);
       })
       .catch(() => {
         if (!cancelled) {
-          setTourOpen(true);
-          setTourReady(true);
+          setOnboardingDone(false);
+          setTourSeen(false);
+          setPrefsReady(true);
         }
       });
     return () => {
@@ -109,7 +170,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persistTourSeen = useCallback(() => {
+    setTourSeen(true);
     AsyncStorage.setItem(TOUR_KEY, "1").catch(() => undefined);
+  }, []);
+
+  const persistOnboarding = useCallback((record: OnboardingRecord) => {
+    AsyncStorage.setItem(ONBOARD_KEY, JSON.stringify(record)).catch(() => undefined);
+  }, []);
+
+  const persistSaved = useCallback((ids: string[]) => {
+    AsyncStorage.setItem(SAVED_KEY, JSON.stringify(ids)).catch(() => undefined);
   }, []);
 
   const setLayer = useCallback((key: string, value: boolean) => {
@@ -171,6 +241,71 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     goToStep(0);
   }, [goToStep]);
 
+  const setStage = useCallback(
+    (next: LifeStage) => {
+      setStageState(next);
+      persistOnboarding({ done: true, stage: next, homeId });
+    },
+    [homeId, persistOnboarding],
+  );
+
+  const completeOnboarding = useCallback(
+    (nextStage: LifeStage, nextHome: string | null) => {
+      setStageState(nextStage);
+      if (nextHome) setHomeId(nextHome);
+      setOnboardingDone(true);
+      persistOnboarding({ done: true, stage: nextStage, homeId: nextHome });
+      if (!tourSeen) setTourOpen(true);
+    },
+    [persistOnboarding, tourSeen],
+  );
+
+  const skipOnboarding = useCallback(() => {
+    setOnboardingDone(true);
+    persistOnboarding({ done: true, stage, homeId: null });
+    if (!tourSeen) setTourOpen(true);
+  }, [persistOnboarding, stage, tourSeen]);
+
+  const reopenOnboarding = useCallback(() => {
+    setOnboardingDone(false);
+    setTourOpen(false);
+  }, []);
+
+  const toggleSave = useCallback(
+    (id: string) => {
+      setSavedIds((prev) => {
+        const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
+        persistSaved(next);
+        return next;
+      });
+      setLastRemoved(null);
+    },
+    [persistSaved],
+  );
+
+  const removeSaved = useCallback(
+    (id: string) => {
+      setSavedIds((prev) => {
+        const next = prev.filter((item) => item !== id);
+        persistSaved(next);
+        return next;
+      });
+      setLastRemoved(id);
+    },
+    [persistSaved],
+  );
+
+  const undoRemove = useCallback(() => {
+    if (!lastRemoved) return;
+    setSavedIds((prev) => {
+      if (prev.includes(lastRemoved)) return prev;
+      const next = [...prev, lastRemoved];
+      persistSaved(next);
+      return next;
+    });
+    setLastRemoved(null);
+  }, [lastRemoved, persistSaved]);
+
   const value = useMemo<AppStateValue>(
     () => ({
       query,
@@ -205,7 +340,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setArPermission,
       privacyFirst,
       setPrivacyFirst,
-      tourOpen: tourReady && tourOpen,
+      tourOpen: prefsReady && onboardingDone && tourOpen,
       tourStep,
       openTab,
       openPrivacy,
@@ -213,6 +348,25 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       closeTour,
       nextStep,
       reopenTour,
+      stage,
+      setStage,
+      onboardingOpen: prefsReady && !onboardingDone,
+      completeOnboarding,
+      skipOnboarding,
+      reopenOnboarding,
+      savedIds,
+      isSaved: (id: string) => savedIds.includes(id),
+      toggleSave,
+      removeSaved,
+      undoRemove,
+      lastRemoved,
+      savedOpen,
+      setSavedOpen,
+      shareCityId,
+      setShareCityId,
+      detailsOpen,
+      setDetailsOpen,
+      prefsReady,
     }),
     [
       query,
@@ -233,7 +387,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       scene,
       arPermission,
       privacyFirst,
-      tourReady,
       tourOpen,
       tourStep,
       openTab,
@@ -242,6 +395,21 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       closeTour,
       nextStep,
       reopenTour,
+      stage,
+      setStage,
+      prefsReady,
+      onboardingDone,
+      completeOnboarding,
+      skipOnboarding,
+      reopenOnboarding,
+      savedIds,
+      toggleSave,
+      removeSaved,
+      undoRemove,
+      lastRemoved,
+      savedOpen,
+      shareCityId,
+      detailsOpen,
     ],
   );
 

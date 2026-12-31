@@ -11,7 +11,10 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { Onboarding } from "@/components/Onboarding";
 import { PLoader } from "@/components/PLoader";
+import { SavedPanel } from "@/components/SavedPanel";
+import { ShareCard } from "@/components/ShareCard";
 import { Splash } from "@/components/Splash";
 import { Brand } from "@/constants/brand";
 import { AppStateProvider } from "@/state/AppState";
@@ -45,6 +48,9 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="(tabs)" />
       </Stack>
+      <Onboarding />
+      <SavedPanel />
+      <ShareCard />
       <Splash />
     </AppStateProvider>
   );

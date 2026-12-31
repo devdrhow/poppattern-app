@@ -27,6 +27,8 @@ Then open the project in Expo Go, or press `w` for the website.
 
 The first open of a session shows the dotted-P splash (`assets/splash/poppattern-splash.gif`). Tap or press Escape to skip it. Reduced motion shows the final frame briefly. While the app is loading, the branded `PLoader` fills the 22-dot P in Cobalt and Amber.
 
+Optional first-open questions ask what stage you are in and where home is now. Answers stay on the device, tailor the first figures, and can pre-fill Here vs. Home. Each city snapshot opens with three template sentences built only from figures that pass the reliability rule. Save keeps a local shortlist, and Share makes a branded city card.
+
 ```bash
 npm run check-data
 npm run build

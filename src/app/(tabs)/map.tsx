@@ -3,9 +3,9 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-nat
 import { UsMap } from "@/components/UsMap";
 import { Body, Card, Chip, Heading, KV, PrimaryButton, Row, SecondaryButton } from "@/components/ui";
 import { Brand, FontFamily } from "@/constants/brand";
-import { CITIES, cityById } from "@/data/cities";
+import { CITIES, cityById, cityFigures } from "@/data/cities";
 import type { MapMetric, RegionFilter } from "@/data/types";
-import { pct, usd } from "@/lib/format";
+import { canDisplay } from "@/lib/reliability";
 import { useAppState } from "@/state/AppState";
 
 const METRICS: { value: MapMetric; label: string }[] = [
@@ -16,11 +16,24 @@ const METRICS: { value: MapMetric; label: string }[] = [
 ];
 const REGIONS: RegionFilter[] = ["All", "South", "Northeast", "Midwest", "West"];
 
+function metricKey(metric: MapMetric) {
+  if (metric === "share") return "share";
+  if (metric === "home") return "home";
+  if (metric === "rent") return "rent";
+  return "npp";
+}
+
 function metricNumber(city: ReturnType<typeof cityById>, metric: MapMetric) {
-  if (metric === "npp") return city.npp;
-  if (metric === "share") return city.blackShare;
-  if (metric === "home") return city.home;
-  return city.rent;
+  const figure = cityFigures(city)[metricKey(metric)];
+  if (!canDisplay(figure.tier) || figure.value == null) return null;
+  return figure.value;
+}
+
+function metricLabel(city: ReturnType<typeof cityById>, metric: MapMetric) {
+  const figure = cityFigures(city)[metricKey(metric)];
+  if (figure.tier === "hide") return "Not enough reliable data to show this.";
+  if (figure.tier === "caution") return figure.display + " · Use caution: less precise.";
+  return figure.display;
 }
 
 export default function MapScreen() {
@@ -39,9 +52,13 @@ export default function MapScreen() {
   } = useAppState();
 
   const shown = CITIES.filter((city) => mapRegion === "All" || city.region === mapRegion);
-  const ranked = [...shown].sort((a, b) =>
-    mapMetric === "rent" ? a.rent - b.rent : metricNumber(b, mapMetric) - metricNumber(a, mapMetric),
-  );
+  const ranked = [...shown]
+    .filter((city) => metricNumber(city, mapMetric) != null)
+    .sort((a, b) => {
+      const av = metricNumber(a, mapMetric) ?? 0;
+      const bv = metricNumber(b, mapMetric) ?? 0;
+      return mapMetric === "rent" ? av - bv : bv - av;
+    });
   const selected = cityById(mapSelected);
   const selRank = ranked.findIndex((city) => city.id === selected.id) + 1;
   const selShown = shown.some((city) => city.id === selected.id);
@@ -120,11 +137,11 @@ export default function MapScreen() {
 
       <Card>
         <Heading>Selected city · {selected.label}</Heading>
-        <KV label="Real purchasing power (NPP)" value={usd(selected.npp)} />
-        <KV label="Black median household income" value={usd(selected.income) + " ± " + usd(selected.incomeMoe)} />
-        <KV label="Black population share" value={pct(selected.blackShare)} />
-        <KV label="Black homeownership" value={pct(selected.home) + " ± " + selected.homeMoe.toFixed(1) + " pts"} />
-        <KV label="Median gross rent" value={usd(selected.rent)} />
+        <KV label="Real purchasing power (NPP)" value={metricLabel(selected, "npp")} />
+        <KV label="Black median household income" value={cityFigures(selected).income.display} />
+        <KV label="Black population share" value={cityFigures(selected).share.tier === "hide" ? "Not enough reliable data to show this." : cityFigures(selected).share.display} />
+        <KV label="Black homeownership" value={metricLabel(selected, "home")} />
+        <KV label="Median gross rent" value={metricLabel(selected, "rent")} />
         <KV
           label="Rank on this metric"
           value={selRank > 0 ? "#" + selRank + " of " + ranked.length + " shown" : "Outside the current region filter"}
@@ -156,15 +173,7 @@ export default function MapScreen() {
             <Pressable key={city.id} onPress={() => setMapSelected(city.id)} style={styles.leader}>
               <Text style={styles.rank}>{index + 1}</Text>
               <Text style={styles.leaderName}>{city.label}</Text>
-              <Text style={styles.leaderValue}>
-                {mapMetric === "npp"
-                  ? usd(city.npp)
-                  : mapMetric === "share"
-                    ? pct(city.blackShare)
-                    : mapMetric === "home"
-                      ? pct(city.home)
-                      : usd(city.rent)}
-              </Text>
+              <Text style={styles.leaderValue}>{metricLabel(city, mapMetric)}</Text>
             </Pressable>
           ))}
         </Card>

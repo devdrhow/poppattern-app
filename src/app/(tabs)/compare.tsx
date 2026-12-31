@@ -1,67 +1,36 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { CityPicker } from "@/components/CityPicker";
+import { FigureValue } from "@/components/FigureValue";
 import { Body, Card, Heading, SecondaryButton } from "@/components/ui";
 import { Brand, FontFamily } from "@/constants/brand";
-import { cityById } from "@/data/cities";
-import { pct, signed, usd } from "@/lib/format";
+import { cityById, cityFigures } from "@/data/cities";
+import { signed, usd } from "@/lib/format";
+import { CLOSE_COPY, canCompare, differenceIsSignificant } from "@/lib/reliability";
 import { useAppState } from "@/state/AppState";
 
-function BarPair({
-  label,
-  here,
-  home,
-  format,
-  max,
-}: {
-  label: string;
-  here: number;
-  home: number;
-  format: (n: number) => string;
-  max: number;
-}) {
-  return (
-    <View style={styles.barBlock}>
-      <Text style={styles.barLabel}>{label}</Text>
-      <View style={styles.barRow}>
-        <Text style={styles.barName}>Here</Text>
-        <View style={styles.track}>
-          <View style={[styles.fillHere, { width: `${Math.max(6, (here / max) * 100)}%` }]} />
-        </View>
-        <Text style={styles.barValue}>{format(here)}</Text>
-      </View>
-      <View style={styles.barRow}>
-        <Text style={styles.barName}>Home</Text>
-        <View style={styles.track}>
-          <View style={[styles.fillHome, { width: `${Math.max(6, (home / max) * 100)}%` }]} />
-        </View>
-        <Text style={styles.barValue}>{format(home)}</Text>
-      </View>
-    </View>
-  );
+function shown(value: string, tierHide: boolean) {
+  return tierHide ? "Not shown" : value;
 }
 
 export default function CompareScreen() {
-  const { hereId, homeId, setHereId, setHomeId, swapCompare } = useAppState();
+  const { hereId, homeId, setHereId, setHomeId, swapCompare, detailsOpen, setDetailsOpen } = useAppState();
   const here = cityById(hereId);
   const home = cityById(homeId);
+  const hereF = cityFigures(here);
+  const homeF = cityFigures(home);
+
+  const nppComparable = canCompare(hereF.npp.tier, homeF.npp.tier);
+  const nppClear =
+    nppComparable && differenceIsSignificant(here.npp, here.nppMoe, home.npp, home.nppMoe);
 
   const rows = [
-    ["Real purchasing power (NPP)", usd(here.npp), usd(home.npp), signed(here.npp - home.npp, usd)],
-    ["Black median household income", usd(here.income), usd(home.income), signed(here.income - home.income, usd)],
-    ["BEA regional price index", here.rpp.toFixed(1), home.rpp.toFixed(1), signed(here.rpp - home.rpp, (v) => v.toFixed(1))],
-    [
-      "Black population share",
-      pct(here.blackShare),
-      pct(home.blackShare),
-      signed(here.blackShare - home.blackShare, (v) => v.toFixed(1) + " pts"),
-    ],
-    ["Black homeownership", pct(here.home), pct(home.home), signed(here.home - home.home, (v) => v.toFixed(1) + " pts")],
-    ["Median gross rent", usd(here.rent), usd(home.rent), signed(here.rent - home.rent, usd)],
-  ];
-
-  const incomeMax = Math.max(here.income, home.income, here.npp, home.npp);
-  const shareMax = Math.max(here.blackShare, home.blackShare, here.home, home.home, 1);
+    ["Real purchasing power (NPP)", hereF.npp, homeF.npp, here.npp - home.npp, usd],
+    ["Black median household income", hereF.income, homeF.income, here.income - home.income, usd],
+    ["Black population share", hereF.share, homeF.share, here.blackShare - home.blackShare, (v: number) => v.toFixed(1) + " pts"],
+    ["Black homeownership", hereF.home, homeF.home, here.home - home.home, (v: number) => v.toFixed(1) + " pts"],
+    ["Median gross rent", hereF.rent, homeF.rent, here.rent - home.rent, usd],
+  ] as const;
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
@@ -70,44 +39,64 @@ export default function CompareScreen() {
       <CityPicker label="Home (where you're from)" value={homeId} onChange={setHomeId} />
       <SecondaryButton label="Swap" onPress={swapCompare} />
       <Body>
-        {here.name} gives a Black household {usd(here.npp)} in cost-adjusted purchasing power, {signed(here.npp - home.npp, usd)} compared with {home.name} at {usd(home.npp)}.
+        {nppComparable
+          ? nppClear
+            ? here.name +
+              " gives a Black household " +
+              usd(here.npp) +
+              " in cost-adjusted purchasing power, " +
+              signed(here.npp - home.npp, usd) +
+              " compared with " +
+              home.name +
+              " at " +
+              usd(home.npp) +
+              "."
+            : here.name + " purchasing power is " + usd(here.npp) + " and " + home.name + " is " + usd(home.npp) + ". " + CLOSE_COPY
+          : "One of these purchasing-power figures is not reliable enough to compare."}
       </Body>
 
       <Card>
         <Heading>
           Side by side · {here.label} vs. {home.label}
         </Heading>
-        <Body muted>Difference is Here minus Home.</Body>
+        <Body muted>Difference is Here minus Home. A difference is shown only when both figures are fully reliable.</Body>
         <View style={styles.tableHead}>
           <Text style={[styles.th, styles.metric]}>Metric</Text>
           <Text style={styles.th}>Here</Text>
           <Text style={styles.th}>Home</Text>
           <Text style={styles.th}>Diff</Text>
         </View>
-        {rows.map((row) => (
-          <View key={row[0]} style={styles.tableRow}>
-            <Text style={[styles.td, styles.metric]}>{row[0]}</Text>
-            <Text style={styles.td}>{row[1]}</Text>
-            <Text style={styles.td}>{row[2]}</Text>
-            <Text style={styles.td}>{row[3]}</Text>
-          </View>
-        ))}
-      </Card>
-
-      <Card>
-        <Heading>Income before and after cost of living</Heading>
-        <BarPair label="Black median income" here={here.income} home={home.income} format={usd} max={incomeMax} />
-        <BarPair label="Cost-adjusted (NPP)" here={here.npp} home={home.npp} format={usd} max={incomeMax} />
-      </Card>
-
-      <Card>
-        <Heading>Black population share and homeownership</Heading>
-        <BarPair label="Black population share" here={here.blackShare} home={home.blackShare} format={pct} max={shareMax} />
-        <BarPair label="Black homeownership" here={here.home} home={home.home} format={pct} max={shareMax} />
+        {rows.map(([label, hereFig, homeFig, diff, format]) => {
+          const comparable = canCompare(hereFig.tier, homeFig.tier);
+          const clear =
+            comparable &&
+            hereFig.value != null &&
+            homeFig.value != null &&
+            hereFig.moe != null &&
+            homeFig.moe != null &&
+            differenceIsSignificant(hereFig.value, hereFig.moe, homeFig.value, homeFig.moe);
+          return (
+            <View key={label} style={styles.tableRow}>
+              <Text style={[styles.td, styles.metric]}>{label}</Text>
+              <Text style={styles.td}>{shown(hereFig.display, hereFig.tier === "hide")}</Text>
+              <Text style={styles.td}>{shown(homeFig.display, homeFig.tier === "hide")}</Text>
+              <Text style={styles.td}>{comparable ? (clear ? signed(diff, format) : "Too close") : "—"}</Text>
+            </View>
+          );
+        })}
+        <SecondaryButton label={detailsOpen ? "Hide margins of error" : "Show margins of error"} onPress={() => setDetailsOpen(!detailsOpen)} />
+        {detailsOpen
+          ? rows.map(([label, hereFig]) => (
+              <View key={label + "-moe"}>
+                <Text style={styles.moeLabel}>{label}</Text>
+                <FigureValue figure={hereFig} showMoe />
+              </View>
+            ))
+          : null}
       </Card>
 
       <Body muted>
-        NPP = Black median household income × 100 ÷ BEA regional price index. The price index is published for the metropolitan area, while income, share, homeownership, and rent are for the city itself.
+        NPP = Black median household income × 100 ÷ BEA regional price index. The price index is published for the metropolitan area, while income, share, homeownership, and rent are for the city itself. This comparison is information, not a recommendation.
       </Body>
     </ScrollView>
   );
@@ -144,16 +133,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: "right",
   },
-  metric: {
-    flex: 1.6,
-    textAlign: "left",
-  },
-  barBlock: { gap: 6, marginTop: 8 },
-  barLabel: { fontFamily: FontFamily.medium, color: Brand.lightGray, fontSize: 13 },
-  barRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  barName: { width: 42, fontFamily: FontFamily.medium, color: Brand.muted, fontSize: 12 },
-  track: { flex: 1, height: 10, borderRadius: 999, backgroundColor: Brand.navyDeep, overflow: "hidden" },
-  fillHere: { height: 10, backgroundColor: Brand.cobalt, borderRadius: 999 },
-  fillHome: { height: 10, backgroundColor: Brand.amber, borderRadius: 999 },
-  barValue: { width: 72, textAlign: "right", fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 12 },
+  metric: { flex: 1.6, textAlign: "left" },
+  moeLabel: { fontFamily: FontFamily.medium, color: Brand.muted, fontSize: 12, marginTop: 8 },
 });

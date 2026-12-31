@@ -6,7 +6,7 @@ import { LAYERS } from "@/data/layers";
 import { useAppState } from "@/state/AppState";
 
 export default function HelpScreen() {
-  const { arPermission, setArPermission, privacyFirst, setPrivacyFirst, reopenTour, openTab } = useAppState();
+  const { arPermission, setArPermission, privacyFirst, setPrivacyFirst, reopenTour, openTab, reopenOnboarding, stage } = useAppState();
 
   const privacy = (
     <Card>
@@ -41,6 +41,8 @@ export default function HelpScreen() {
         </Body>
         <Body>poppattern does not partner with realtors or lenders.</Body>
         <PrimaryButton label="Replay the walkthrough" onPress={reopenTour} />
+        <PrimaryButton label="Change first-open answers" onPress={reopenOnboarding} />
+        <Body muted>Current interest setting: {stage === "all" ? "A little of everything" : stage}.</Body>
       </Card>
       <Card>
         <Heading>Where the data comes from</Heading>
@@ -61,7 +63,22 @@ export default function HelpScreen() {
           Many of these numbers come from surveys, so they are estimates. The margin of error (MOE) shows a range above and below the number, written like $51,197 ± $2,094. That means the actual value is likely somewhere between $49,103 and $53,291.
         </Body>
         <Body>
-          {'Smaller places, and places where fewer people were surveyed, usually have wider ranges. If a city has a "Wider MOE" caution badge, its margin of error for income or homeownership is more than 15% of the estimate. Read that number carefully, especially when comparing it with another city.'}
+          {"Smaller places, and places where fewer people were surveyed, usually have wider ranges. poppattern uses one reliability rule everywhere: stories, figures, maps, comparisons, Street AR, and share cards."}
+        </Body>
+        <Body>
+          A figure is shown when its coefficient of variation is 15% or less. Coefficient of variation is the standard error divided by the estimate, and the standard error is the margin of error divided by 1.645.
+        </Body>
+        <Body>
+          If the coefficient of variation is above 15% and up to 30%, the figure is shown with its margin of error and the label Use caution: less precise. Caution figures stay out of opening stories, default share cards, sorting, and statements of difference.
+        </Body>
+        <Body>
+          If the coefficient of variation is above 30%, or the value was not published, poppattern says Not enough reliable data to show this. Hidden figures are never shown as zero.
+        </Body>
+        <Body>
+          Percentages have an extra check: a margin of error above 10 percentage points is caution, and above 20 points is hidden. Twelve cities have Census-controlled population estimates with no published margin. Those figures can still appear with that explanation, but they are not used to claim a clear difference.
+        </Body>
+        <Body>
+          Two places are compared only when both figures are fully reliable. A difference is called clear only when it is larger than the combined uncertainty at 95%. If it is not, the app says the estimates are too close, given their margins of error, to show a clear difference.
         </Body>
       </Card>
       <Card>

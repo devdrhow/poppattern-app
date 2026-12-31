@@ -3,9 +3,10 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Body, Card, Chip, Heading, KV, PrimaryButton, Row, SecondaryButton } from "@/components/ui";
 import { Brand, FontFamily } from "@/constants/brand";
-import { cityById } from "@/data/cities";
+import { cityById, cityFigures } from "@/data/cities";
 import type { ArScene } from "@/data/types";
-import { pct, signed, usd } from "@/lib/format";
+import { signed, usd } from "@/lib/format";
+import { canCompare, differenceIsSignificant } from "@/lib/reliability";
 import { useAppState } from "@/state/AppState";
 
 const SCENES: { value: ArScene; label: string }[] = [
@@ -104,11 +105,11 @@ export default function StreetArScreen() {
       {scene === "atlanta" ? (
         <Card>
           <Heading>Atlanta, GA · Street Scan</Heading>
-          <KV label="Black population share" value={pct(atl.blackShare)} />
-          <KV label="Black median household income" value={usd(atl.income) + " ± " + usd(atl.incomeMoe)} />
-          <KV label="Real purchasing power (NPP)" value={usd(atl.npp)} />
-          <KV label="Black homeownership" value={pct(atl.home) + " ± " + atl.homeMoe.toFixed(1) + " pts"} />
-          <KV label="Median gross rent" value={usd(atl.rent)} />
+          <KV label="Black population share" value={cityFigures(atl).share.display} />
+          <KV label="Black median household income" value={cityFigures(atl).income.display} />
+          <KV label="Real purchasing power (NPP)" value={cityFigures(atl).npp.display} />
+          <KV label="Black homeownership" value={cityFigures(atl).home.display} />
+          <KV label="Median gross rent" value={cityFigures(atl).rent.display} />
           <Body muted>
             The card on the phone shows the live ACS figures. The block pins for job clusters, Black-owned corridors, and community investment are Phase 2 and 3 spatial previews, not loaded data.
           </Body>
@@ -116,10 +117,18 @@ export default function StreetArScreen() {
       ) : scene === "charlotte" ? (
         <Card>
           <Heading>Charlotte, NC (Here) vs. Chicago, IL (Home)</Heading>
-          <KV label="NPP" value={"Charlotte " + usd(clt.npp) + " · Chicago " + usd(chi.npp) + " · " + signed(clt.npp - chi.npp, usd)} />
+          <KV
+            label="NPP"
+            value={
+              canCompare(cityFigures(clt).npp.tier, cityFigures(chi).npp.tier) &&
+              differenceIsSignificant(clt.npp, clt.nppMoe, chi.npp, chi.nppMoe)
+                ? "Charlotte " + usd(clt.npp) + " · Chicago " + usd(chi.npp) + " · " + signed(clt.npp - chi.npp, usd)
+                : "Charlotte " + cityFigures(clt).npp.display + " · Chicago " + cityFigures(chi).npp.display
+            }
+          />
           <KV
             label="Black median household income"
-            value={"Charlotte " + usd(clt.income) + " · Chicago " + usd(chi.income) + " · " + signed(clt.income - chi.income, usd)}
+            value={"Charlotte " + cityFigures(clt).income.display + " · Chicago " + cityFigures(chi).income.display}
           />
           <KV
             label="BEA regional price index"
@@ -127,9 +136,9 @@ export default function StreetArScreen() {
           />
           <KV
             label="Black homeownership"
-            value={"Charlotte " + pct(clt.home) + " · Chicago " + pct(chi.home)}
+            value={"Charlotte " + cityFigures(clt).home.display + " · Chicago " + cityFigures(chi).home.display}
           />
-          <KV label="Median gross rent" value={"Charlotte " + usd(clt.rent) + " · Chicago " + usd(chi.rent)} />
+          <KV label="Median gross rent" value={"Charlotte " + cityFigures(clt).rent.display + " · Chicago " + cityFigures(chi).rent.display} />
           <Body muted>
             {'Ties to the "I\'m Making the Move" story: "It\'s a lot different from home." The comparison uses the same real figures as the Here vs. Home tab.'}
           </Body>
@@ -137,11 +146,11 @@ export default function StreetArScreen() {
       ) : (
         <Card>
           <Heading>Houston, TX · Opt-In Layers</Heading>
-          <KV label="Black population share" value={pct(hou.blackShare)} />
-          <KV label="Black median household income" value={usd(hou.income) + " ± " + usd(hou.incomeMoe)} />
-          <KV label="Real purchasing power (NPP)" value={usd(hou.npp)} />
-          <KV label="Black homeownership" value={pct(hou.home) + " ± " + hou.homeMoe.toFixed(1) + " pts"} />
-          <KV label="Median gross rent" value={usd(hou.rent)} />
+          <KV label="Black population share" value={cityFigures(hou).share.display} />
+          <KV label="Black median household income" value={cityFigures(hou).income.display} />
+          <KV label="Real purchasing power (NPP)" value={cityFigures(hou).npp.display} />
+          <KV label="Black homeownership" value={cityFigures(hou).home.display} />
+          <KV label="Median gross rent" value={cityFigures(hou).rent.display} />
           <Body muted>
             The camera view stays uncluttered, and the frosted drawer lets the user opt into Housing Access (HMDA), Hidden Costs (Tax and FEMA Risk), Policing and Safety Equity, and Public Investment (LIHTC/SVI).
           </Body>
