@@ -12,7 +12,7 @@ This repository is one Expo Router + TypeScript codebase for:
 
 ## Public website
 
-The website is published with GitHub Pages at https://devdrhow.github.io/poppattern-app/.
+The website is published with GitHub Pages at https://devdrhow.github.io/poppattern-app/. Pages source is GitHub Actions.
 
 Pushes to `main` run `.github/workflows/pages.yml`, which exports the web build with `npx expo export --platform web` and deploys `dist`. `app.json` sets `experiments.baseUrl` to `/poppattern-app` so assets and Expo Router links load under that GitHub Pages path. `baseUrl` applies to the production export; local `expo start --web` still serves from `/`.
 
