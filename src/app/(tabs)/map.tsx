@@ -1,0 +1,206 @@
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+
+import { UsMap } from "@/components/UsMap";
+import { Body, Card, Chip, Heading, KV, PrimaryButton, Row, SecondaryButton } from "@/components/ui";
+import { Brand, FontFamily } from "@/constants/brand";
+import { CITIES, cityById } from "@/data/cities";
+import type { MapMetric, RegionFilter } from "@/data/types";
+import { pct, usd } from "@/lib/format";
+import { useAppState } from "@/state/AppState";
+
+const METRICS: { value: MapMetric; label: string }[] = [
+  { value: "npp", label: "Purchasing power" },
+  { value: "share", label: "Black share" },
+  { value: "home", label: "Homeownership" },
+  { value: "rent", label: "Lowest rent" },
+];
+const REGIONS: RegionFilter[] = ["All", "South", "Northeast", "Midwest", "West"];
+
+function metricNumber(city: ReturnType<typeof cityById>, metric: MapMetric) {
+  if (metric === "npp") return city.npp;
+  if (metric === "share") return city.blackShare;
+  if (metric === "home") return city.home;
+  return city.rent;
+}
+
+export default function MapScreen() {
+  const {
+    mapMetric,
+    setMapMetric,
+    mapLayer,
+    setMapLayer,
+    mapRegion,
+    setMapRegion,
+    mapSelected,
+    setMapSelected,
+    mapZoom,
+    setMapZoom,
+    compareCity,
+  } = useAppState();
+
+  const shown = CITIES.filter((city) => mapRegion === "All" || city.region === mapRegion);
+  const ranked = [...shown].sort((a, b) =>
+    mapMetric === "rent" ? a.rent - b.rent : metricNumber(b, mapMetric) - metricNumber(a, mapMetric),
+  );
+  const selected = cityById(mapSelected);
+  const selRank = ranked.findIndex((city) => city.id === selected.id) + 1;
+  const selShown = shown.some((city) => city.id === selected.id);
+
+  return (
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <Heading>3D Map & Jobs</Heading>
+      <Body muted>
+        Self-contained U.S. map drawn from Census state outlines, with each city placed at its Census Gazetteer point. Amber marks the top quarter of the cities shown for the chosen metric.
+      </Body>
+      <Row>
+        {METRICS.map((item) => (
+          <Chip key={item.value} label={item.label} selected={mapMetric === item.value} onPress={() => setMapMetric(item.value)} />
+        ))}
+      </Row>
+      <Row>
+        {REGIONS.map((region) => (
+          <Chip
+            key={region}
+            label={region === "All" ? "All regions" : region}
+            selected={mapRegion === region}
+            onPress={() => {
+              setMapRegion(region);
+              setMapZoom(1);
+            }}
+          />
+        ))}
+      </Row>
+      <View style={styles.switchRow}>
+        <Text style={styles.switchLabel}>LEHD/LODES Job Clusters (Phase 2)</Text>
+        <Switch
+          value={mapLayer === "jobs"}
+          onValueChange={(value) => setMapLayer(value ? "jobs" : "cities")}
+          trackColor={{ false: Brand.line, true: Brand.violet }}
+          thumbColor={Brand.white}
+        />
+      </View>
+      <Row>
+        <SecondaryButton label="Zoom in" onPress={() => setMapZoom(Math.min(mapZoom * 1.5, 6))} />
+        <SecondaryButton label="Zoom out" onPress={() => setMapZoom(Math.max(mapZoom / 1.5, 1))} />
+        <SecondaryButton
+          label="Reset"
+          onPress={() => {
+            setMapZoom(1);
+            setMapRegion("All");
+          }}
+        />
+      </Row>
+
+      <UsMap
+        metric={mapMetric}
+        layer={mapLayer}
+        region={mapRegion}
+        selectedId={mapSelected}
+        zoom={mapZoom}
+        onSelect={setMapSelected}
+      />
+
+      <Row>
+        <View style={styles.legend}>
+          <View style={[styles.dot, { backgroundColor: Brand.amber }]} />
+          <Text style={styles.legendText}>{mapMetric === "rent" ? "Lowest-rent quarter" : "Top quarter"}</Text>
+        </View>
+        <View style={styles.legend}>
+          <View style={[styles.dot, { backgroundColor: Brand.cobalt }]} />
+          <Text style={styles.legendText}>Other cities</Text>
+        </View>
+        {mapLayer === "jobs" ? (
+          <View style={styles.legend}>
+            <View style={[styles.beacon, { backgroundColor: Brand.violet }]} />
+            <Text style={styles.legendText}>Job-cluster preview beacon (12 largest cities shown, by population)</Text>
+          </View>
+        ) : null}
+      </Row>
+      {!selShown ? <Body>{selected.label} is outside the current region filter. Choose All regions to see it on the map.</Body> : null}
+
+      <Card>
+        <Heading>Selected city · {selected.label}</Heading>
+        <KV label="Real purchasing power (NPP)" value={usd(selected.npp)} />
+        <KV label="Black median household income" value={usd(selected.income) + " ± " + usd(selected.incomeMoe)} />
+        <KV label="Black population share" value={pct(selected.blackShare)} />
+        <KV label="Black homeownership" value={pct(selected.home) + " ± " + selected.homeMoe.toFixed(1) + " pts"} />
+        <KV label="Median gross rent" value={usd(selected.rent)} />
+        <KV
+          label="Rank on this metric"
+          value={selRank > 0 ? "#" + selRank + " of " + ranked.length + " shown" : "Outside the current region filter"}
+        />
+        <PrimaryButton label="Compare this city" onPress={() => compareCity(selected.id)} />
+      </Card>
+
+      {mapLayer === "jobs" ? (
+        <Card>
+          <Heading>LEHD/LODES Job Clusters · Phase 2 preview</Heading>
+          <KV label="Status" value="Concept preview, data not loaded" />
+          <KV label="Source" value="U.S. Census Bureau, Longitudinal Employer-Household Dynamics (LEHD), LODES workplace jobs" />
+          <KV
+            label="What it surfaces"
+            value="Where jobs concentrate inside and around a metro, as clusters on the 3D Map, so a move can be weighed against where work is."
+          />
+          <KV
+            label="Beacons on the map"
+            value="Violet beacons mark the 12 largest cities shown, by total population, to preview where the layer will appear. They are not LODES job counts."
+          />
+          <KV label="Where it lives" value="Inside the Phase 2 3D Map only" />
+          <KV label="Left out on purpose" value="Standalone commute tooling and FCC broadband layers" />
+          <KV label={"Values for " + selected.name} value="Not loaded yet. No job counts are shown until LODES is joined." />
+        </Card>
+      ) : (
+        <Card>
+          <Heading>Leaders on this metric</Heading>
+          {ranked.slice(0, 8).map((city, index) => (
+            <Pressable key={city.id} onPress={() => setMapSelected(city.id)} style={styles.leader}>
+              <Text style={styles.rank}>{index + 1}</Text>
+              <Text style={styles.leaderName}>{city.label}</Text>
+              <Text style={styles.leaderValue}>
+                {mapMetric === "npp"
+                  ? usd(city.npp)
+                  : mapMetric === "share"
+                    ? pct(city.blackShare)
+                    : mapMetric === "home"
+                      ? pct(city.home)
+                      : usd(city.rent)}
+              </Text>
+            </Pressable>
+          ))}
+        </Card>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: Brand.navy },
+  content: { padding: 16, gap: 12, paddingBottom: 180 },
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  switchLabel: {
+    flex: 1,
+    fontFamily: FontFamily.medium,
+    color: Brand.lightGray,
+    fontSize: 14,
+  },
+  legend: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%" },
+  legendText: { fontFamily: FontFamily.regular, color: Brand.muted, fontSize: 12, flexShrink: 1 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  beacon: { width: 6, height: 12, borderRadius: 3 },
+  leader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Brand.line,
+  },
+  rank: { width: 20, fontFamily: FontFamily.semibold, color: Brand.muted },
+  leaderName: { flex: 1, fontFamily: FontFamily.medium, color: Brand.white, fontSize: 14 },
+  leaderValue: { fontFamily: FontFamily.semibold, color: Brand.lightGray, fontSize: 13 },
+});

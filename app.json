@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "poppattern",
+    "slug": "poppattern",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "poppattern",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0F172A",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.poppattern.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Use your camera to place city stats on the street you're looking at.",
+        "NSLocationWhenInUseUsageDescription": "Use your location to know which city and block you're on, only while using Street AR.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Use your location to know which city and block you're on, only while using Street AR."
+      }
+    },
+    "android": {
+      "package": "com.poppattern.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F172A",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "permissions": ["CAMERA", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png",
+      "name": "poppattern",
+      "shortName": "poppattern",
+      "themeColor": "#0F172A",
+      "backgroundColor": "#0F172A"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0F172A",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 180
+        }
+      ],
+      "expo-asset"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
