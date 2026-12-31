@@ -16,7 +16,7 @@ export default function Root({ children }: { children: ReactNode }) {
           content="Free community information about U.S. places for Black communities and people relocating. People. Data. A Bigger Picture."
         />
         <meta property="og:title" content="poppattern" />
-        <meta property="og:image" content="/og.jpg" />
+        <meta property="og:image" content="https://devdrhow.github.io/poppattern-app/og.jpg" />
         <meta property="og:image:type" content="image/jpeg" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
