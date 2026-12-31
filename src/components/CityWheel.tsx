@@ -29,12 +29,14 @@ import { pct, usd } from "@/lib/format";
 import { CAUTION_COPY, HIDDEN_COPY } from "@/lib/reliability";
 
 const CARD_GAP = 152;
+const COMPACT_GAP = 108;
 const WINDOW = 3;
 
 const wheelMotion = {
   position: makeMutable(0),
   dragStart: makeMutable(0),
   count: makeMutable(0),
+  gap: makeMutable(CARD_GAP),
 };
 
 function prefersReducedMotion() {
@@ -124,17 +126,19 @@ function MiniCard({ city }: { city: City }) {
 function CenterCard({
   city,
   saved,
+  compact,
   onSave,
   onOpen,
 }: {
   city: City;
   saved: boolean;
+  compact?: boolean;
   onSave: () => void;
   onOpen: () => void;
 }) {
   const stats = wheelStats(city);
   return (
-    <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={"View " + city.label} style={styles.center}>
+    <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={"View " + city.label} style={[styles.center, compact && styles.centerCompact]}>
       <Svg style={StyleSheet.absoluteFill} viewBox="0 0 360 280" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="wheelGrad" x1="0" y1="0" x2="1" y2="1">
@@ -160,7 +164,7 @@ function CenterCard({
           <BookmarkIcon filled={saved} />
         </Pressable>
       </View>
-      <Text style={styles.cityName}>{city.name}</Text>
+      <Text style={[styles.cityName, compact && styles.cityNameCompact]}>{city.name}</Text>
       <Text style={styles.stateName}>{city.stateName}</Text>
       <View style={styles.stats}>
         {stats.map((stat) => (
@@ -185,6 +189,7 @@ function WheelSlot({
   position,
   active,
   saved,
+  compact,
   onSave,
   onOpen,
 }: {
@@ -193,6 +198,7 @@ function WheelSlot({
   position: SharedValue<number>;
   active: boolean;
   saved: boolean;
+  compact?: boolean;
   onSave: () => void;
   onOpen: () => void;
 }) {
@@ -204,7 +210,7 @@ function WheelSlot({
       zIndex: 30 - Math.round(distance * 4),
       transform: [
         { perspective: 980 },
-        { translateY: offset * CARD_GAP },
+        { translateY: offset * wheelMotion.gap.value },
         { rotateX: interpolate(offset, [-2, 0, 2], [42, 0, -42], Extrapolation.CLAMP) + "deg" },
         { scale: interpolate(distance, [0, 2], [1, 0.84], Extrapolation.CLAMP) },
       ],
@@ -213,7 +219,7 @@ function WheelSlot({
 
   return (
     <Animated.View pointerEvents={active ? "auto" : "none"} style={[styles.slot, animatedStyle]}>
-      {active ? <CenterCard city={city} saved={saved} onSave={onSave} onOpen={onOpen} /> : <MiniCard city={city} />}
+      {active ? <CenterCard city={city} saved={saved} compact={compact} onSave={onSave} onOpen={onOpen} /> : <MiniCard city={city} />}
     </Animated.View>
   );
 }
@@ -226,6 +232,7 @@ export function CityWheel({
   onSelect,
   onSave,
   onOpen,
+  compact = false,
 }: {
   cities: City[];
   selectedId: string;
@@ -234,6 +241,7 @@ export function CityWheel({
   onSelect: (id: string) => void;
   onSave: (id: string) => void;
   onOpen: (id: string) => void;
+  compact?: boolean;
 }) {
   const [reduceMotion, setReduceMotion] = useState(prefersReducedMotion);
   const index = Math.max(0, cities.findIndex((city) => city.id === selectedId));
@@ -250,8 +258,9 @@ export function CityWheel({
 
   useEffect(() => {
     wheelMotion.count.value = cities.length;
+    wheelMotion.gap.value = compact ? COMPACT_GAP : CARD_GAP;
     wheelMotion.position.value = withTiming(index, { duration: reduceMotion ? 0 : 280 });
-  }, [cities.length, index, reduceMotion]);
+  }, [cities.length, compact, index, reduceMotion]);
 
   useEffect(() => {
     let cancelled = false;
@@ -308,13 +317,13 @@ export function CityWheel({
     },
     onUpdate: (event) => {
       wheelMotion.position.value = clamp(
-        wheelMotion.dragStart.value - event.translationY / CARD_GAP,
+        wheelMotion.dragStart.value - event.translationY / wheelMotion.gap.value,
         -0.35,
         Math.max(0, wheelMotion.count.value - 0.65),
       );
     },
     onDeactivate: (event) => {
-      const projected = wheelMotion.position.value - (event.velocityY / CARD_GAP) * 0.16;
+      const projected = wheelMotion.position.value - (event.velocityY / wheelMotion.gap.value) * 0.16;
       const snapped = Math.round(clamp(projected, 0, Math.max(0, wheelMotion.count.value - 1)));
       wheelMotion.position.value = withTiming(snapped, { duration: 240 });
       runOnJS(selectIndex)(snapped);
@@ -392,6 +401,7 @@ export function CityWheel({
               position={position}
               active={cityIndex === index}
               saved={savedIds.includes(city.id)}
+              compact={compact}
               onSave={() => onSave(city.id)}
               onOpen={() => onOpen(city.id)}
             />
@@ -407,9 +417,9 @@ export function CityWheel({
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, minHeight: 420 },
-  stageWrap: { flex: 1, minHeight: 400 },
-  stage: { flex: 1, minHeight: 400, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  wrap: { flex: 1, minHeight: 0 },
+  stageWrap: { flex: 1, minHeight: 0 },
+  stage: { flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   slot: { position: "absolute", width: "100%", alignItems: "center" },
   center: {
     width: "100%",
@@ -432,7 +442,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "rgba(15,23,42,0.35)",
   },
+  centerCompact: { padding: 12, gap: 4 },
   cityName: { fontFamily: FontFamily.bold, color: Brand.white, fontSize: 32, lineHeight: 36 },
+  cityNameCompact: { fontSize: 28, lineHeight: 32 },
   stateName: { fontFamily: FontFamily.regular, color: Brand.lightGray, fontSize: 16 },
   stats: {
     flexDirection: "row",
