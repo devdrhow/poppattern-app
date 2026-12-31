@@ -25,6 +25,8 @@ npx expo start
 
 Then open the project in Expo Go, or press `w` for the website.
 
+The first open of a session shows the dotted-P splash (`assets/splash/poppattern-splash.gif`). Tap or press Escape to skip it. Reduced motion shows the final frame briefly. While the app is loading, the branded `PLoader` fills the 22-dot P in Cobalt and Amber.
+
 ```bash
 npm run check-data
 npm run build

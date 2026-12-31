@@ -9,8 +9,10 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { PLoader } from "@/components/PLoader";
+import { Splash } from "@/components/Splash";
 import { Brand } from "@/constants/brand";
 import { AppStateProvider } from "@/state/AppState";
 
@@ -29,7 +31,11 @@ export default function RootLayout() {
   }, [loaded]);
 
   if (!loaded) {
-    return <View style={{ flex: 1, backgroundColor: Brand.navy }} />;
+    return (
+      <View style={styles.boot}>
+        <PLoader size={88} label="Loading poppattern" />
+      </View>
+    );
   }
 
   return (
@@ -39,6 +45,16 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="(tabs)" />
       </Stack>
+      <Splash />
     </AppStateProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  boot: {
+    flex: 1,
+    backgroundColor: Brand.navy,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
