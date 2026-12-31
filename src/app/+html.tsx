@@ -1,6 +1,73 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from "expo-router/html";
 import type { ReactNode } from "react";
 
+const BASE = "/poppattern-app";
+
+const BOOT_CSS = `
+html,body{background:#fff}
+html.pp-splash-seen,html.pp-splash-seen body{background:#0F172A}
+#pp-boot-splash{position:fixed;inset:0;z-index:99999;background:#fff;display:flex;align-items:center;justify-content:center}
+html.pp-splash-seen #pp-boot-splash{display:none}
+#pp-boot-splash img{width:100%;height:100%;object-fit:contain}
+#pp-boot-splash .final{display:none}
+@media (prefers-reduced-motion:reduce){
+  #pp-boot-splash .gif{display:none}
+  #pp-boot-splash .final{display:block}
+}
+`;
+
+const BOOT_JS = `
+(function(){
+  var SEEN="poppattern-splash-seen";
+  var started=Date.now();
+  var skipped=false;
+  var reduce=false;
+  try{reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+  var minMs=reduce?800:3000;
+  function seen(){
+    try{return sessionStorage.getItem(SEEN)==="1";}catch(e){return false;}
+  }
+  function markSeen(){
+    try{sessionStorage.setItem(SEEN,"1");}catch(e){}
+  }
+  function hide(){
+    var el=document.getElementById("pp-boot-splash");
+    if(el) el.remove();
+    document.documentElement.classList.add("pp-splash-seen");
+  }
+  window.__ppHideBootSplash=hide;
+  if(seen()){
+    document.documentElement.classList.add("pp-splash-seen");
+  }
+  function finish(){
+    if(!window.__ppAppReady) return;
+    if(!skipped && Date.now()-started<minMs) return;
+    markSeen();
+    hide();
+  }
+  window.__ppMarkAppReady=function(){
+    window.__ppAppReady=true;
+    finish();
+  };
+  function arm(){
+    var el=document.getElementById("pp-boot-splash");
+    if(!el || seen()) return;
+    el.addEventListener("click", function(){
+      skipped=true;
+      finish();
+    });
+    window.addEventListener("keydown", function(event){
+      if(event.key!=="Escape") return;
+      skipped=true;
+      finish();
+    });
+    setTimeout(function(){ skipped=true; finish(); }, minMs);
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", arm);
+  else arm();
+})();
+`;
+
 export default function Root({ children }: { children: ReactNode }) {
   const { bodyAttributes, bodyNodes, htmlAttributes, headNodes } = useServerDocumentContext();
 
@@ -21,10 +88,18 @@ export default function Root({ children }: { children: ReactNode }) {
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
+        <link rel="preload" href={`${BASE}/poppattern-splash.gif`} as="image" />
+        <link rel="preload" href={`${BASE}/splash-final.png`} as="image" />
+        <style dangerouslySetInnerHTML={{ __html: BOOT_CSS }} />
+        <script dangerouslySetInnerHTML={{ __html: BOOT_JS }} />
         <ScrollViewStyleReset />
         {headNodes}
       </head>
       <body {...bodyAttributes}>
+        <div id="pp-boot-splash" aria-label="poppattern splash">
+          <img className="gif" src={`${BASE}/poppattern-splash.gif`} alt="" />
+          <img className="final" src={`${BASE}/splash-final.png`} alt="" />
+        </div>
         {children}
         {bodyNodes}
       </body>

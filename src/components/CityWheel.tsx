@@ -30,13 +30,25 @@ import { CAUTION_COPY, HIDDEN_COPY } from "@/lib/reliability";
 
 const CARD_GAP = 152;
 const COMPACT_GAP = 108;
+const TOUCH_STEP = 64;
+const COMPACT_TOUCH_STEP = 52;
+const MOUSE_STEP = 120;
+const SHORT_SWIPE_PX = 28;
+const FLICK_VELOCITY = 420;
+const LONG_DRAG_CARDS = 1.55;
 const WINDOW = 3;
+const POINTER_MOUSE = 2;
 
 const wheelMotion = {
   position: makeMutable(0),
   dragStart: makeMutable(0),
   count: makeMutable(0),
   gap: makeMutable(CARD_GAP),
+  dragStep: makeMutable(TOUCH_STEP),
+  gestureLock: makeMutable(0),
+  ignoreGesture: makeMutable(0),
+  lastTouchAt: makeMutable(0),
+  lastTranslationY: makeMutable(0),
 };
 
 function prefersReducedMotion() {
@@ -259,6 +271,10 @@ export function CityWheel({
   useEffect(() => {
     wheelMotion.count.value = cities.length;
     wheelMotion.gap.value = compact ? COMPACT_GAP : CARD_GAP;
+    const touchPrimary =
+      Platform.OS !== "web" ||
+      (typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0));
+    wheelMotion.dragStep.value = touchPrimary ? (compact ? COMPACT_TOUCH_STEP : TOUCH_STEP) : MOUSE_STEP;
     wheelMotion.position.value = withTiming(index, { duration: reduceMotion ? 0 : 280 });
   }, [cities.length, compact, index, reduceMotion]);
 
@@ -310,22 +326,56 @@ export function CityWheel({
   }, [cities.length, index, selectIndex]);
 
   const pan = usePanGesture({
-    activeOffsetY: [-10, 10],
-    failOffsetX: [-24, 24],
-    onActivate: () => {
-      wheelMotion.dragStart.value = wheelMotion.position.value;
+    activeOffsetY: [-8, 8],
+    failOffsetX: [-28, 28],
+    onActivate: (event) => {
+      const now = Date.now();
+      const mouseAfterTouch = event.pointerType === POINTER_MOUSE && now - wheelMotion.lastTouchAt.value < 800;
+      if (wheelMotion.gestureLock.value === 1 || mouseAfterTouch) {
+        wheelMotion.ignoreGesture.value = 1;
+        return;
+      }
+      wheelMotion.ignoreGesture.value = 0;
+      wheelMotion.gestureLock.value = 1;
+      wheelMotion.lastTranslationY.value = 0;
+      if (event.pointerType !== POINTER_MOUSE) wheelMotion.lastTouchAt.value = now;
+      wheelMotion.dragStart.value = Math.round(wheelMotion.position.value);
     },
     onUpdate: (event) => {
+      if (wheelMotion.ignoreGesture.value === 1) return;
+      if (event.translationY === wheelMotion.lastTranslationY.value) return;
+      wheelMotion.lastTranslationY.value = event.translationY;
+      const step = Math.max(1, wheelMotion.dragStep.value);
       wheelMotion.position.value = clamp(
-        wheelMotion.dragStart.value - event.translationY / wheelMotion.gap.value,
+        wheelMotion.dragStart.value - event.translationY / step,
         -0.35,
         Math.max(0, wheelMotion.count.value - 0.65),
       );
     },
     onDeactivate: (event) => {
-      const projected = wheelMotion.position.value - (event.velocityY / wheelMotion.gap.value) * 0.16;
-      const snapped = Math.round(clamp(projected, 0, Math.max(0, wheelMotion.count.value - 1)));
-      wheelMotion.position.value = withTiming(snapped, { duration: 240 });
+      if (wheelMotion.ignoreGesture.value === 1) {
+        wheelMotion.ignoreGesture.value = 0;
+        return;
+      }
+      wheelMotion.gestureLock.value = 0;
+      if (event.pointerType !== POINTER_MOUSE) wheelMotion.lastTouchAt.value = Date.now();
+      const max = Math.max(0, wheelMotion.count.value - 1);
+      const start = Math.round(clamp(wheelMotion.dragStart.value, 0, max));
+      const dy = event.translationY;
+      const step = Math.max(1, wheelMotion.dragStep.value);
+      const draggedCards = Math.abs(dy) / step;
+      let snapped = start;
+      if (draggedCards >= LONG_DRAG_CARDS) {
+        snapped = Math.round(clamp(start - dy / step, 0, max));
+      } else {
+        const flicked = Math.abs(event.velocityY) >= FLICK_VELOCITY;
+        const swiped = Math.abs(dy) >= SHORT_SWIPE_PX;
+        if (flicked || swiped) {
+          const goingNext = dy < 0 || (Math.abs(dy) < SHORT_SWIPE_PX && event.velocityY < 0);
+          snapped = clamp(start + (goingNext ? 1 : -1), 0, max);
+        }
+      }
+      wheelMotion.position.value = withTiming(snapped, { duration: 220 });
       runOnJS(selectIndex)(snapped);
     },
   });
@@ -419,7 +469,14 @@ export function CityWheel({
 const styles = StyleSheet.create({
   wrap: { flex: 1, minHeight: 0 },
   stageWrap: { flex: 1, minHeight: 0 },
-  stage: { flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  stage: {
+    flex: 1,
+    minHeight: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    ...(Platform.OS === "web" ? ({ touchAction: "none", userSelect: "none" } as object) : null),
+  },
   slot: { position: "absolute", width: "100%", alignItems: "center" },
   center: {
     width: "100%",

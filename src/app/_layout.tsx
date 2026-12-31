@@ -9,18 +9,23 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { Onboarding } from "@/components/Onboarding";
-import { PLoader } from "@/components/PLoader";
 import { SavedPanel } from "@/components/SavedPanel";
 import { ShareCard } from "@/components/ShareCard";
-import { Splash } from "@/components/Splash";
+import { Splash, splashAlreadySeen } from "@/components/Splash";
 import { Brand } from "@/constants/brand";
 import { AppStateProvider } from "@/state/AppState";
 
 SplashScreen.preventAutoHideAsync();
+
+function markWebAppReady(): void {
+  if (Platform.OS !== "web" || typeof window === "undefined") return;
+  const mark = (window as Window & { __ppMarkAppReady?: () => void }).__ppMarkAppReady;
+  mark?.();
+}
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -31,15 +36,18 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (loaded) SplashScreen.hideAsync();
+    if (!loaded) return;
+    markWebAppReady();
+    if (Platform.OS !== "web" && splashAlreadySeen()) {
+      SplashScreen.hideAsync().catch(() => undefined);
+    }
   }, [loaded]);
 
   if (!loaded) {
-    return (
-      <View style={styles.boot}>
-        <PLoader size={88} label="Loading poppattern" />
-      </View>
-    );
+    if (Platform.OS === "web") {
+      return <View style={styles.bootWeb} />;
+    }
+    return null;
   }
 
   return (
@@ -60,10 +68,8 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  boot: {
+  bootWeb: {
     flex: 1,
-    backgroundColor: Brand.navy,
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
   },
 });

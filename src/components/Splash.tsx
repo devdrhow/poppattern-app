@@ -1,8 +1,7 @@
 import { Image } from "expo-image";
+import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from "react-native";
-
-import { PLoader } from "@/components/PLoader";
+import { AccessibilityInfo, Platform, Pressable, StyleSheet } from "react-native";
 
 const SEEN_KEY = "poppattern-splash-seen";
 const PLAY_MS = 3000;
@@ -14,7 +13,7 @@ const FINAL = require("@/assets/splash/splash-final.png");
 
 let nativeSeen = false;
 
-function alreadySeen(): boolean {
+export function splashAlreadySeen(): boolean {
   if (Platform.OS === "web") {
     try {
       return sessionStorage.getItem(SEEN_KEY) === "1";
@@ -36,11 +35,26 @@ function markSeen(): void {
   }
 }
 
+function hideBootSplash(): void {
+  if (Platform.OS !== "web" || typeof window === "undefined") return;
+  const hide = (window as Window & { __ppHideBootSplash?: () => void }).__ppHideBootSplash;
+  hide?.();
+}
+
 export function Splash() {
-  const [phase, setPhase] = useState<"show" | "leave" | "done">(() => (alreadySeen() ? "done" : "show"));
+  const [phase, setPhase] = useState<"show" | "leave" | "done">(() =>
+    Platform.OS === "web" || splashAlreadySeen() ? "done" : "show",
+  );
   const [reduceMotion, setReduceMotion] = useState(false);
   const [motionReady, setMotionReady] = useState(false);
   const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    if (phase === "done" && splashAlreadySeen()) {
+      SplashScreen.hideAsync().catch(() => undefined);
+    }
+  }, [phase]);
 
   useEffect(() => {
     let cancelled = false;
@@ -81,6 +95,7 @@ export function Splash() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       markSeen();
+      hideBootSplash();
       setPhase(reduceMotion ? "done" : "leave");
     };
     window.addEventListener("keydown", onKey);
@@ -91,6 +106,7 @@ export function Splash() {
 
   const skip = () => {
     markSeen();
+    hideBootSplash();
     setPhase(reduceMotion ? "done" : "leave");
   };
 
@@ -101,19 +117,18 @@ export function Splash() {
       accessibilityLabel="Skip splash"
       style={[styles.splash, phase === "leave" && styles.leaving]}
     >
-      {!playing ? (
-        <View style={styles.loader}>
-          <PLoader size={88} label="Loading poppattern" />
-        </View>
-      ) : null}
       <Image
         source={reduceMotion ? FINAL : GIF}
         style={styles.image}
         contentFit="contain"
         accessibilityLabel={reduceMotion ? "poppattern logo" : "poppattern splash animation"}
-        onLoad={() => setPlaying(true)}
+        onLoad={() => {
+          setPlaying(true);
+          SplashScreen.hideAsync().catch(() => undefined);
+        }}
         onError={() => {
           markSeen();
+          SplashScreen.hideAsync().catch(() => undefined);
           setPhase("done");
         }}
       />
@@ -135,10 +150,5 @@ const styles = StyleSheet.create({
   image: {
     width: "100%",
     height: "100%",
-  },
-  loader: {
-    ...StyleSheet.absoluteFill,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

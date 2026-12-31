@@ -16,7 +16,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     view: "explore",
     title: "Find a city",
-    body: "On Explore, search for a city or state, or spin the city wheel by swiping up or down. The region chips stay at the top and narrow the wheel. Tap the center card or View to open that city's story. Back returns to the same city on the wheel. Saved chips jump back to cities you kept on this device.",
+    body: "On Explore, search for a city or state, or spin the city wheel by swiping up or down. A short swipe moves one city. The region chips stay at the top and narrow the wheel. Tap the center card or View to open that city's story. Back returns to the same city on the wheel. Saved chips jump back to cities you kept on this device.",
   },
   {
     view: "explore",
