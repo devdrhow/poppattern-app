@@ -10,6 +10,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { Onboarding } from "@/components/Onboarding";
 import { PLoader } from "@/components/PLoader";
@@ -42,17 +43,19 @@ export default function RootLayout() {
   }
 
   return (
-    <AppStateProvider>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Brand.navy } }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(tabs)" />
-      </Stack>
-      <Onboarding />
-      <SavedPanel />
-      <ShareCard />
-      <Splash />
-    </AppStateProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AppStateProvider>
+        <StatusBar style="light" />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Brand.navy } }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(tabs)" />
+        </Stack>
+        <Onboarding />
+        <SavedPanel />
+        <ShareCard />
+        <Splash />
+      </AppStateProvider>
+    </GestureHandlerRootView>
   );
 }
 
