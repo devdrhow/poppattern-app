@@ -2,7 +2,9 @@ import { Image } from "expo-image";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Body, Card, Chip, Heading, KV, PrimaryButton, Row, SecondaryButton } from "@/components/ui";
-import { Brand, FontFamily } from "@/constants/brand";
+import { FontFamily } from "@/constants/brand";
+import type { ThemeColors } from "@/constants/theme";
+import { useColors } from "@/state/Theme";
 import { cityById, cityFigures } from "@/data/cities";
 import type { ArScene } from "@/data/types";
 import { signed, usd } from "@/lib/format";
@@ -22,6 +24,8 @@ const IMAGES = {
 };
 
 export default function StreetArScreen() {
+  const colors = useColors();
+  const styles = makeStyles(colors);
   const { arPermission, setArPermission, scene, setScene, openPrivacy } = useAppState();
   const declined = arPermission === "declined";
 
@@ -172,44 +176,46 @@ export default function StreetArScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Brand.navy },
+function makeStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 16, gap: 12, paddingBottom: 180 },
   permission: {
     borderRadius: 18,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.navyCard,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
   },
   permissionHead: {
-    backgroundColor: Brand.navy,
+    backgroundColor: colors.bg,
     padding: 18,
     borderBottomWidth: 3,
-    borderBottomColor: Brand.amber,
+    borderBottomColor: colors.amber,
     gap: 6,
   },
-  kicker: { fontFamily: FontFamily.medium, color: Brand.lightGray, fontSize: 13 },
-  permissionTitle: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 22, lineHeight: 28 },
+  kicker: { fontFamily: FontFamily.medium, color: colors.textSecondary, fontSize: 13 },
+  permissionTitle: { fontFamily: FontFamily.semibold, color: colors.text, fontSize: 22, lineHeight: 28 },
   permissionBody: { padding: 18, gap: 14 },
-  permItem: { borderLeftWidth: 3, borderLeftColor: Brand.cobalt, paddingLeft: 12, gap: 4 },
-  permLoc: { borderLeftColor: Brand.violet },
-  permTitle: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 16 },
-  never: { fontFamily: FontFamily.medium, color: Brand.white, fontSize: 14 },
-  link: { fontFamily: FontFamily.medium, color: Brand.white, textDecorationLine: "underline", fontSize: 14 },
-  status: { fontFamily: FontFamily.medium, color: Brand.success, fontSize: 13 },
+  permItem: { borderLeftWidth: 3, borderLeftColor: colors.cobalt, paddingLeft: 12, gap: 4 },
+  permLoc: { borderLeftColor: colors.violet },
+  permTitle: { fontFamily: FontFamily.semibold, color: colors.text, fontSize: 16 },
+  never: { fontFamily: FontFamily.medium, color: colors.text, fontSize: 14 },
+  link: { fontFamily: FontFamily.medium, color: colors.text, textDecorationLine: "underline", fontSize: 14 },
+  status: { fontFamily: FontFamily.medium, color: colors.success, fontSize: 13 },
   soon: {
     alignSelf: "flex-start",
-    backgroundColor: Brand.amber,
+    backgroundColor: colors.amber,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  soonText: { fontFamily: FontFamily.bold, color: Brand.navy, fontSize: 12 },
+  soonText: { fontFamily: FontFamily.bold, color: colors.navy, fontSize: 12 },
   preview: {
     width: "100%",
     height: 520,
     borderRadius: 16,
-    backgroundColor: Brand.navyDeep,
+    backgroundColor: colors.bgDeep,
   },
 });
+}

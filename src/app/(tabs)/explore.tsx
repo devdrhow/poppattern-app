@@ -12,7 +12,9 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { FigureValue } from "@/components/FigureValue";
 import { Body, Card, Heading, PrimaryButton, Row, SecondaryButton } from "@/components/ui";
-import { Brand, FontFamily } from "@/constants/brand";
+import { FontFamily } from "@/constants/brand";
+import type { ThemeColors } from "@/constants/theme";
+import { useColors } from "@/state/Theme";
 import { CITIES, cityById, cityFigures, headlineKeys } from "@/data/cities";
 import { LAYERS } from "@/data/layers";
 import type { RegionFilter } from "@/data/types";
@@ -22,16 +24,18 @@ import { useAppState } from "@/state/AppState";
 
 const REGIONS: RegionFilter[] = ["All", "South", "Midwest", "Northeast", "West"];
 
-function SearchIcon() {
+function SearchIcon({ color }: { color: string }) {
   return (
     <Svg width={18} height={18} viewBox="0 0 24 24">
-      <Circle cx="11" cy="11" r="6.5" stroke={Brand.muted} strokeWidth="2" fill="none" />
-      <Path d="M16 16.5 20.5 21" stroke={Brand.muted} strokeWidth="2" strokeLinecap="round" />
+      <Circle cx="11" cy="11" r="6.5" stroke={color} strokeWidth="2" fill="none" />
+      <Path d="M16 16.5 20.5 21" stroke={color} strokeWidth="2" strokeLinecap="round" />
     </Svg>
   );
 }
 
 export default function ExploreScreen() {
+  const colors = useColors();
+  const styles = makeStyles(colors);
   const {
     query,
     setQuery,
@@ -165,8 +169,8 @@ export default function ExploreScreen() {
               <Switch
                 value={!!layers[layer.key]}
                 onValueChange={(value) => setLayer(layer.key, value)}
-                trackColor={{ false: Brand.line, true: Brand.cobaltDeep }}
-                thumbColor={Brand.white}
+                trackColor={{ false: colors.line, true: colors.cobaltDeep }}
+                thumbColor={colors.white}
               />
             </View>
           ))}
@@ -197,12 +201,12 @@ export default function ExploreScreen() {
       <Body muted>Search a city or state. If we do not cover that place yet, the nearest cities we do cover appear automatically.</Body>
 
       <View style={styles.search}>
-        <SearchIcon />
+        <SearchIcon color={colors.muted} />
         <TextInput
           value={query}
           onChangeText={setQuery}
           placeholder="Search a city or state"
-          placeholderTextColor={Brand.muted}
+          placeholderTextColor={colors.muted}
           style={styles.searchInput}
           autoCorrect={false}
           autoCapitalize="none"
@@ -329,14 +333,17 @@ export default function ExploreScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Brand.navy },
+function makeStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 120, gap: 12 },
   storyContent: { padding: 16, gap: 12, paddingBottom: 180 },
   search: {
     minHeight: 52,
     borderRadius: 999,
-    backgroundColor: Brand.white,
+    backgroundColor: colors.searchBg,
+    borderWidth: 1,
+    borderColor: colors.line,
     paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
@@ -345,69 +352,69 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontFamily: FontFamily.medium,
-    color: Brand.navy,
+    color: colors.searchText,
     fontSize: 16,
     minHeight: 52,
   },
   results: {
-    backgroundColor: Brand.navyCard,
+    backgroundColor: colors.card,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: Brand.line,
+    borderColor: colors.line,
     overflow: "hidden",
   },
   result: {
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Brand.line,
+    borderBottomColor: colors.line,
     flexDirection: "row",
     justifyContent: "space-between",
     gap: 12,
   },
-  resultName: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 15, flexShrink: 1 },
-  resultMeta: { fontFamily: FontFamily.regular, color: Brand.muted, fontSize: 13 },
+  resultName: { fontFamily: FontFamily.semibold, color: colors.text, fontSize: 15, flexShrink: 1 },
+  resultMeta: { fontFamily: FontFamily.regular, color: colors.muted, fontSize: 13 },
   chipRow: { flexGrow: 0, flexShrink: 0, height: 40 },
   chips: { gap: 8, alignItems: "center" },
   regionChip: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.navyRaised,
+    borderColor: colors.line,
+    backgroundColor: colors.raised,
     paddingHorizontal: 11,
     paddingVertical: 7,
     minHeight: 34,
     justifyContent: "center",
   },
-  regionChipOn: { backgroundColor: Brand.white, borderColor: Brand.white },
-  regionChipText: { fontFamily: FontFamily.medium, color: Brand.lightGray, fontSize: 13 },
-  regionChipTextOn: { color: Brand.navy, fontFamily: FontFamily.semibold },
+  regionChipOn: { backgroundColor: colors.chipOnBg, borderColor: colors.chipOnBg },
+  regionChipText: { fontFamily: FontFamily.medium, color: colors.textSecondary, fontSize: 13 },
+  regionChipTextOn: { color: colors.chipOnText, fontFamily: FontFamily.semibold },
   nearby: {
-    backgroundColor: Brand.navyCard,
+    backgroundColor: colors.card,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: Brand.line,
+    borderColor: colors.line,
     overflow: "hidden",
     paddingTop: 12,
     gap: 4,
   },
   nearbyTitle: {
     fontFamily: FontFamily.semibold,
-    color: Brand.white,
+    color: colors.text,
     fontSize: 15,
     lineHeight: 22,
     paddingHorizontal: 14,
   },
   band: {
     fontFamily: FontFamily.semibold,
-    color: Brand.amber,
+    color: colors.amberText,
     fontSize: 12,
     paddingHorizontal: 14,
     paddingTop: 8,
   },
   footnote: {
     fontFamily: FontFamily.regular,
-    color: Brand.muted,
+    color: colors.muted,
     fontSize: 12,
     lineHeight: 18,
     paddingHorizontal: 14,
@@ -415,38 +422,38 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   savedBlock: { gap: 6 },
-  savedLabel: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 16 },
+  savedLabel: { fontFamily: FontFamily.semibold, color: colors.text, fontSize: 16 },
   savedChip: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: Brand.amber,
+    borderColor: colors.amber,
     paddingHorizontal: 12,
     paddingVertical: 8,
     minHeight: 40,
     justifyContent: "center",
   },
-  savedChipText: { fontFamily: FontFamily.semibold, color: Brand.lightGray, fontSize: 13 },
-  browseLink: { fontFamily: FontFamily.medium, color: Brand.muted, fontSize: 14, textAlign: "center" },
+  savedChipText: { fontFamily: FontFamily.semibold, color: colors.textSecondary, fontSize: 13 },
+  browseLink: { fontFamily: FontFamily.medium, color: colors.muted, fontSize: 14, textAlign: "center" },
   backBtn: {
     alignSelf: "flex-start",
     minHeight: 44,
     justifyContent: "center",
     paddingHorizontal: 4,
   },
-  backBtnText: { fontFamily: FontFamily.semibold, color: Brand.cobalt, fontSize: 16 },
-  storyKicker: { fontFamily: FontFamily.semibold, color: Brand.muted, fontSize: 12, textTransform: "uppercase" },
-  story: { fontFamily: FontFamily.regular, color: Brand.white, fontSize: 16, lineHeight: 24 },
-  source: { fontFamily: FontFamily.medium, color: Brand.cobalt, fontSize: 13, lineHeight: 19 },
+  backBtnText: { fontFamily: FontFamily.semibold, color: colors.cobalt, fontSize: 16 },
+  storyKicker: { fontFamily: FontFamily.semibold, color: colors.muted, fontSize: 12, textTransform: "uppercase" },
+  story: { fontFamily: FontFamily.regular, color: colors.text, fontSize: 16, lineHeight: 24 },
+  source: { fontFamily: FontFamily.medium, color: colors.cobalt, fontSize: 13, lineHeight: 19 },
   headlines: { gap: 10 },
-  headline: { backgroundColor: Brand.navyRaised, borderRadius: 12, padding: 12, gap: 4 },
-  headlineLabel: { fontFamily: FontFamily.medium, color: Brand.muted, fontSize: 12 },
+  headline: { backgroundColor: colors.raised, borderRadius: 12, padding: 12, gap: 4 },
+  headlineLabel: { fontFamily: FontFamily.medium, color: colors.muted, fontSize: 12 },
   detailRow: {
     gap: 2,
     paddingVertical: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Brand.line,
+    borderBottomColor: colors.line,
   },
-  detailLabel: { fontFamily: FontFamily.medium, color: Brand.muted, fontSize: 12 },
+  detailLabel: { fontFamily: FontFamily.medium, color: colors.muted, fontSize: 12 },
   switchRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -454,6 +461,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 6,
   },
-  switchLabel: { flex: 1, fontFamily: FontFamily.medium, color: Brand.lightGray, fontSize: 14 },
-  nested: { backgroundColor: Brand.navyRaised },
+  switchLabel: { flex: 1, fontFamily: FontFamily.medium, color: colors.textSecondary, fontSize: 14 },
+  nested: { backgroundColor: colors.raised },
 });
+}

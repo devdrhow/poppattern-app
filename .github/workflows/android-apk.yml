@@ -61,23 +61,23 @@ jobs:
         run: |
           apk=$(find android/app/build/outputs/apk/release -name "*.apk" | head -1)
           test -n "$apk"
-          cp "$apk" poppattern-v0.1.1-test.apk
-          ls -lh poppattern-v0.1.1-test.apk
+          cp "$apk" poppattern-v0.1.2-test.apk
+          ls -lh poppattern-v0.1.2-test.apk
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: poppattern-v0.1.1-test-apk
-          path: poppattern-v0.1.1-test.apk
+          name: poppattern-v0.1.2-test-apk
+          path: poppattern-v0.1.2-test.apk
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.1.1-test >/dev/null 2>&1; then
-            gh release upload v0.1.1-test poppattern-v0.1.1-test.apk --clobber
+          if gh release view v0.1.2-test >/dev/null 2>&1; then
+            gh release upload v0.1.2-test poppattern-v0.1.2-test.apk --clobber
           else
-            gh release create v0.1.1-test poppattern-v0.1.1-test.apk \
+            gh release create v0.1.2-test poppattern-v0.1.2-test.apk \
               --title "poppattern Android test APK" \
-              --notes "Installable test build for Carl's Android phone, including the map zoom fix. This APK is signed with a generated test keystore, not a Play Store key. On the phone, allow installs from the browser or Files app, then open the APK."
+              --notes "Installable test build for Carl's Android phone, including the map zoom fix and light/dark appearance. This APK is signed with a generated test keystore, not a Play Store key. On the phone, allow installs from the browser or Files app, then open the APK."
           fi

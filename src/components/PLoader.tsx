@@ -10,8 +10,8 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 
-import { Brand } from "@/constants/brand";
 import { LOGO_DOTS, LOGO_VIEWBOX } from "@/constants/logoDots";
+import { useColors } from "@/state/Theme";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const DOT_COUNT = LOGO_DOTS.length;
@@ -23,13 +23,17 @@ function LoaderDot({
   index,
   progress,
   reduceMotion,
+  cobalt,
+  amber,
 }: {
   index: number;
   progress: SharedValue<number>;
   reduceMotion: boolean;
+  cobalt: string;
+  amber: string;
 }) {
   const dot = LOGO_DOTS[index];
-  const filled = index >= DOT_COUNT - 4 ? Brand.amber : Brand.cobalt;
+  const filled = index >= DOT_COUNT - 4 ? amber : cobalt;
   const animatedProps = useAnimatedProps(() => {
     if (reduceMotion) {
       return { opacity: 1, fill: filled };
@@ -37,7 +41,7 @@ function LoaderDot({
     const on = progress.value >= index + 1;
     return {
       opacity: on ? 1 : 0.18,
-      fill: on ? filled : Brand.cobalt,
+      fill: on ? filled : cobalt,
     };
   });
 
@@ -58,6 +62,7 @@ export function PLoader({
   size?: number;
   label?: string;
 }) {
+  const colors = useColors();
   const progress = useSharedValue(0);
   const [reduceMotion, setReduceMotion] = useState(false);
   const height = size * (LOGO_VIEWBOX.height / LOGO_VIEWBOX.width);
@@ -98,7 +103,7 @@ export function PLoader({
     >
       <Svg width={size} height={height} viewBox={`0 0 ${LOGO_VIEWBOX.width} ${LOGO_VIEWBOX.height}`}>
         {LOGO_DOTS.map((_, index) => (
-          <LoaderDot key={index} index={index} progress={progress} reduceMotion={reduceMotion} />
+          <LoaderDot key={index} index={index} progress={progress} reduceMotion={reduceMotion} cobalt={colors.cobalt} amber={colors.amberText} />
         ))}
       </Svg>
     </View>

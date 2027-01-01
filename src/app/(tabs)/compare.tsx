@@ -3,7 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { CityPicker } from "@/components/CityPicker";
 import { FigureValue } from "@/components/FigureValue";
 import { Body, Card, Heading, SecondaryButton } from "@/components/ui";
-import { Brand, FontFamily } from "@/constants/brand";
+import { FontFamily } from "@/constants/brand";
+import { useColors } from "@/state/Theme";
 import { cityById, cityFigures } from "@/data/cities";
 import { signed, usd } from "@/lib/format";
 import { CLOSE_COPY, canCompare, differenceIsSignificant } from "@/lib/reliability";
@@ -14,6 +15,7 @@ function shown(value: string, tierHide: boolean) {
 }
 
 export default function CompareScreen() {
+  const colors = useColors();
   const { hereId, homeId, setHereId, setHomeId, swapCompare, detailsOpen, setDetailsOpen } = useAppState();
   const here = cityById(hereId);
   const home = cityById(homeId);
@@ -33,7 +35,7 @@ export default function CompareScreen() {
   ] as const;
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.scroll, { backgroundColor: colors.bg }]} contentContainerStyle={styles.content}>
       <Heading>Here vs. Home</Heading>
       <CityPicker label="Here (where you're going)" value={hereId} onChange={setHereId} />
       <CityPicker label="Home (where you're from)" value={homeId} onChange={setHomeId} />
@@ -60,11 +62,11 @@ export default function CompareScreen() {
           Side by side · {here.label} vs. {home.label}
         </Heading>
         <Body muted>Difference is Here minus Home. A difference is shown only when both figures are fully reliable.</Body>
-        <View style={styles.tableHead}>
-          <Text style={[styles.th, styles.metric]}>Metric</Text>
-          <Text style={styles.th}>Here</Text>
-          <Text style={styles.th}>Home</Text>
-          <Text style={styles.th}>Diff</Text>
+        <View style={[styles.tableHead, { borderBottomColor: colors.line }]}>
+          <Text style={[styles.th, styles.metric, { color: colors.muted }]}>Metric</Text>
+          <Text style={[styles.th, { color: colors.muted }]}>Here</Text>
+          <Text style={[styles.th, { color: colors.muted }]}>Home</Text>
+          <Text style={[styles.th, { color: colors.muted }]}>Diff</Text>
         </View>
         {rows.map(([label, hereFig, homeFig, diff, format]) => {
           const comparable = canCompare(hereFig.tier, homeFig.tier);
@@ -76,11 +78,11 @@ export default function CompareScreen() {
             homeFig.moe != null &&
             differenceIsSignificant(hereFig.value, hereFig.moe, homeFig.value, homeFig.moe);
           return (
-            <View key={label} style={styles.tableRow}>
-              <Text style={[styles.td, styles.metric]}>{label}</Text>
-              <Text style={styles.td}>{shown(hereFig.display, hereFig.tier === "hide")}</Text>
-              <Text style={styles.td}>{shown(homeFig.display, homeFig.tier === "hide")}</Text>
-              <Text style={styles.td}>{comparable ? (clear ? signed(diff, format) : "Too close") : "—"}</Text>
+            <View key={label} style={[styles.tableRow, { borderBottomColor: colors.line }]}>
+              <Text style={[styles.td, styles.metric, { color: colors.text }]}>{label}</Text>
+              <Text style={[styles.td, { color: colors.text }]}>{shown(hereFig.display, hereFig.tier === "hide")}</Text>
+              <Text style={[styles.td, { color: colors.text }]}>{shown(homeFig.display, homeFig.tier === "hide")}</Text>
+              <Text style={[styles.td, { color: colors.text }]}>{comparable ? (clear ? signed(diff, format) : "Too close") : "—"}</Text>
             </View>
           );
         })}
@@ -88,7 +90,7 @@ export default function CompareScreen() {
         {detailsOpen
           ? rows.map(([label, hereFig]) => (
               <View key={label + "-moe"}>
-                <Text style={styles.moeLabel}>{label}</Text>
+                <Text style={[styles.moeLabel, { color: colors.muted }]}>{label}</Text>
                 <FigureValue figure={hereFig} showMoe />
               </View>
             ))
@@ -103,36 +105,36 @@ export default function CompareScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Brand.navy },
+  scroll: { flex: 1 },
   content: { padding: 16, gap: 12, paddingBottom: 180 },
   tableHead: {
     flexDirection: "row",
     gap: 6,
     paddingBottom: 6,
     borderBottomWidth: 1,
-    borderBottomColor: Brand.line,
+    borderBottomColor: "transparent",
   },
   tableRow: {
     flexDirection: "row",
     gap: 6,
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Brand.line,
+    borderBottomColor: "transparent",
   },
   th: {
     flex: 1,
     fontFamily: FontFamily.semibold,
-    color: Brand.muted,
+    color: undefined,
     fontSize: 11,
     textAlign: "right",
   },
   td: {
     flex: 1,
     fontFamily: FontFamily.medium,
-    color: Brand.white,
+    color: undefined,
     fontSize: 12,
     textAlign: "right",
   },
   metric: { flex: 1.6, textAlign: "left" },
-  moeLabel: { fontFamily: FontFamily.medium, color: Brand.muted, fontSize: 12, marginTop: 8 },
+  moeLabel: { fontFamily: FontFamily.medium, fontSize: 12, marginTop: 8 },
 });
