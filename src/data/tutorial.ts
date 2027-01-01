@@ -16,12 +16,12 @@ export const TUTORIAL: TutorialStep[] = [
   {
     view: "explore",
     title: "Find a city",
-    body: "On Explore, search for a city or state, or spin the city wheel by swiping up or down. A short swipe moves one city. The region chips stay at the top and narrow the wheel. Tap the center card or View to open that city's story. Back returns to the same city on the wheel. Saved chips jump back to cities you kept on this device.",
+    body: "On Explore, search for a city or state. Tap a result to open that city's story. If the place is real but not one of the 88 covered cities, poppattern shows the nearest covered cities and the straight-line miles. Saved chips open cities you kept on this device. Browse all cities is the A–Z fallback.",
   },
   {
     view: "explore",
     title: "Read the city story",
-    body: "Open a city from the wheel or search. The story view starts with three plain-language sentences, then headline figures. Save, Share, and Compare sit under the story. Tap the source line to see margins of error. Back returns to the wheel.",
+    body: "Open a city from search or the city list. The story view starts with three plain-language sentences, then headline figures. Save, Share, and Compare sit under the story. Tap the source line to see margins of error. Back returns to search.",
   },
   {
     view: "explore",

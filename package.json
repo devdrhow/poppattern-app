@@ -46,7 +46,9 @@
     "web": "expo start --web",
     "build": "expo export --platform web",
     "lint": "expo lint",
-    "check-data": "node ./scripts/check-data.mjs"
+    "check-data": "node ./scripts/check-data.mjs",
+    "check-map": "node ./scripts/check-map-pins.mjs",
+    "check-places": "node ./scripts/check-places.mjs"
   },
   "private": true
 }

@@ -1,0 +1,81 @@
+name: Build Android test APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install
+        run: npm ci
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Create test keystore
+        run: |
+          if [ ! -f android/app/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore android/app/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=poppattern test, OU=test, O=poppattern, L=Test, ST=Test, C=US"
+          fi
+          grep -n "signingConfig signingConfigs.debug" android/app/build.gradle
+
+      - name: Assemble release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Collect APK
+        run: |
+          apk=$(find android/app/build/outputs/apk/release -name "*.apk" | head -1)
+          test -n "$apk"
+          cp "$apk" poppattern-v0.1.0-test.apk
+          ls -lh poppattern-v0.1.0-test.apk
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: poppattern-v0.1.0-test-apk
+          path: poppattern-v0.1.0-test.apk
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v0.1.0-test >/dev/null 2>&1; then
+            gh release upload v0.1.0-test poppattern-v0.1.0-test.apk --clobber
+          else
+            gh release create v0.1.0-test poppattern-v0.1.0-test.apk \
+              --title "poppattern Android test APK" \
+              --notes "Installable test build for Carl's Android phone. This APK is signed with a generated test keystore, not a Play Store key. On the phone, allow installs from the browser or Files app, then open the APK."
+          fi

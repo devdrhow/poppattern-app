@@ -30,6 +30,12 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Check data, map pins, and place lookup
+        run: |
+          npm run check-data
+          npm run check-map
+          npm run check-places
+
       - name: Export web
         run: npx expo export --platform web
 

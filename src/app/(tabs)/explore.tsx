@@ -6,18 +6,17 @@ import {
   Switch,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
-import { CityWheel } from "@/components/CityWheel";
 import { FigureValue } from "@/components/FigureValue";
 import { Body, Card, Heading, PrimaryButton, Row, SecondaryButton } from "@/components/ui";
 import { Brand, FontFamily } from "@/constants/brand";
 import { CITIES, cityById, cityFigures, headlineKeys } from "@/data/cities";
 import { LAYERS } from "@/data/layers";
 import type { RegionFilter } from "@/data/types";
+import { findUncoveredPlace, formatMiles, nearestCoveredCities } from "@/lib/places";
 import { cityStory } from "@/lib/stories";
 import { useAppState } from "@/state/AppState";
 
@@ -33,8 +32,6 @@ function SearchIcon() {
 }
 
 export default function ExploreScreen() {
-  const { height } = useWindowDimensions();
-  const compact = height < 740;
   const {
     query,
     setQuery,
@@ -55,13 +52,7 @@ export default function ExploreScreen() {
     setDetailsOpen,
   } = useAppState();
   const [snapshotOpen, setSnapshotOpen] = useState(false);
-  const [azOpen, setAzOpen] = useState(false);
-
-  const wheelCities = useMemo(() => {
-    return CITIES.filter((city) => exRegion === "All" || city.region === exRegion).sort(
-      (a, b) => a.name.localeCompare(b.name) || a.state.localeCompare(b.state),
-    );
-  }, [exRegion]);
+  const [browseOpen, setBrowseOpen] = useState(false);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -77,8 +68,28 @@ export default function ExploreScreen() {
     }).slice(0, 8);
   }, [query, exRegion]);
 
-  const selectedId = wheelCities.some((city) => city.id === exSelected) ? exSelected : (wheelCities[0]?.id ?? exSelected);
-  const selected = cityById(selectedId);
+  const uncovered = useMemo(() => {
+    const q = query.trim();
+    if (q.length < 2) return null;
+    const place = findUncoveredPlace(q);
+    if (!place) return null;
+    const coveredExact = results.some(
+      (city) => city.name.toLowerCase() === place.name.toLowerCase() && city.state === place.state,
+    );
+    const queryNamesState = /,\s*[a-z]{2}\b/i.test(q) || /\s[a-z]{2}$/i.test(q);
+    if (results.length > 0 && !queryNamesState) return null;
+    if (coveredExact) return null;
+    const nearby = nearestCoveredCities(place.lat, place.lon, exRegion, 5);
+    return { place, nearby };
+  }, [query, exRegion, results]);
+
+  const browseCities = useMemo(() => {
+    return CITIES.filter((city) => exRegion === "All" || city.region === exRegion).sort((a, b) =>
+      a.label.localeCompare(b.label),
+    );
+  }, [exRegion]);
+
+  const selected = cityById(exSelected);
   const figures = cityFigures(selected);
   const story = cityStory(selected, homeId, stage);
   const headlines = headlineKeys(stage)
@@ -87,25 +98,13 @@ export default function ExploreScreen() {
     .slice(0, 3);
   const activeLayers = LAYERS.filter((layer) => layers[layer.key]);
   const savedCities = savedIds.map((id) => cityById(id));
-
-  const applyRegion = (region: RegionFilter) => {
-    setExRegion(region);
-    const next = CITIES.filter((city) => region === "All" || city.region === region).sort(
-      (a, b) => a.name.localeCompare(b.name) || a.state.localeCompare(b.state),
-    );
-    if (!next.some((city) => city.id === exSelected) && next[0]) setExSelected(next[0].id);
-  };
-
-  const spinTo = (id: string) => {
-    const city = cityById(id);
-    if (exRegion !== "All" && city.region !== exRegion) setExRegion("All");
-    setExSelected(id);
-    setQuery("");
-  };
+  const trimmed = query.trim();
+  const showNoMatch = trimmed.length >= 2 && results.length === 0 && !uncovered;
 
   const openCity = (id: string) => {
-    spinTo(id);
-    setAzOpen(false);
+    setExSelected(id);
+    setQuery("");
+    setBrowseOpen(false);
     setSnapshotOpen(true);
   };
 
@@ -115,10 +114,10 @@ export default function ExploreScreen() {
         <Pressable
           onPress={() => setSnapshotOpen(false)}
           accessibilityRole="button"
-          accessibilityLabel="Back to city wheel"
+          accessibilityLabel="Back to search"
           style={styles.backBtn}
         >
-          <Text style={styles.backBtnText}>← Back to wheel</Text>
+          <Text style={styles.backBtnText}>← Back to search</Text>
         </Pressable>
         <Text style={styles.storyKicker}>City story</Text>
         <Heading>{selected.label}</Heading>
@@ -189,126 +188,153 @@ export default function ExploreScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.top}>
-        <Heading>Spin through cities</Heading>
-        {compact ? null : <Body muted>Swipe up or down. Tap the center card to explore.</Body>}
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Heading>Find a city</Heading>
+      <Body muted>Search a city or state. If we do not cover that place yet, the nearest cities we do cover appear automatically.</Body>
 
-        <View style={styles.search}>
-          <SearchIcon />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search 88 cities or any state"
-            placeholderTextColor={Brand.muted}
-            style={styles.searchInput}
-            autoCorrect={false}
-            autoCapitalize="none"
-            accessibilityLabel="Search 88 cities or any state"
-          />
-        </View>
-        {results.length > 0 ? (
-          <View style={styles.results} accessibilityRole="list">
-            {results.map((city) => (
-              <Pressable
-                key={city.id}
-                onPress={() => spinTo(city.id)}
-                style={styles.result}
-                accessibilityRole="button"
-                accessibilityLabel={"Show " + city.label + " on the wheel"}
-              >
-                <Text style={styles.resultName}>{city.label}</Text>
-                <Text style={styles.resultMeta}>{city.region}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipRow}
-          contentContainerStyle={styles.chips}
-        >
-          {REGIONS.map((region) => {
-            const selectedChip = exRegion === region;
-            return (
-              <Pressable
-                key={region}
-                onPress={() => applyRegion(region)}
-                style={[styles.regionChip, selectedChip && styles.regionChipOn]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: selectedChip }}
-                accessibilityLabel={region + " region"}
-              >
-                <Text style={[styles.regionChipText, selectedChip && styles.regionChipTextOn]}>{region}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        {savedCities.length > 0 ? (
-          <View style={styles.savedBlock}>
-            <Text style={styles.savedLabel}>Saved</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chips}>
-              {savedCities.map((city) => (
-                <Pressable
-                  key={city.id}
-                  onPress={() => spinTo(city.id)}
-                  style={styles.savedChip}
-                  accessibilityRole="button"
-                  accessibilityLabel={"Spin to saved city " + city.label}
-                >
-                  <Text style={styles.savedChipText}>{city.label}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
+      <View style={styles.search}>
+        <SearchIcon />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search a city or state"
+          placeholderTextColor={Brand.muted}
+          style={styles.searchInput}
+          autoCorrect={false}
+          autoCapitalize="none"
+          accessibilityLabel="Search a city or state"
+        />
       </View>
 
-      <CityWheel
-        cities={wheelCities}
-        selectedId={selectedId}
-        regionLabel={exRegion}
-        savedIds={savedIds}
-        compact={compact}
-        onSelect={setExSelected}
-        onSave={toggleSave}
-        onOpen={openCity}
-      />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chips}>
+        {REGIONS.map((region) => {
+          const selectedChip = exRegion === region;
+          return (
+            <Pressable
+              key={region}
+              onPress={() => setExRegion(region)}
+              style={[styles.regionChip, selectedChip && styles.regionChipOn]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: selectedChip }}
+              accessibilityLabel={region + " region"}
+            >
+              <Text style={[styles.regionChipText, selectedChip && styles.regionChipTextOn]}>{region}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
-      <Pressable onPress={() => setAzOpen((open) => !open)} accessibilityRole="button" accessibilityLabel="Show A to Z city list">
-        <Text style={styles.azLink}>{azOpen ? "Hide A–Z list" : "A–Z"}</Text>
-      </Pressable>
-      {azOpen ? (
-        <ScrollView style={styles.azList}>
-          {[...wheelCities]
-            .sort((a, b) => a.label.localeCompare(b.label))
-            .map((city) => (
+      {results.length > 0 ? (
+        <View style={styles.results} accessibilityRole="list">
+          {results.map((city) => (
+            <Pressable
+              key={city.id}
+              onPress={() => openCity(city.id)}
+              style={styles.result}
+              accessibilityRole="button"
+              accessibilityLabel={"Open " + city.label}
+            >
+              <Text style={styles.resultName}>{city.label}</Text>
+              <Text style={styles.resultMeta}>{city.region}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      {uncovered ? (
+        <View style={styles.nearby}>
+          <Text style={styles.nearbyTitle}>
+            No data for {uncovered.place.label} yet. Nearest cities we cover:
+          </Text>
+          {uncovered.nearby.length === 0 ? (
+            <Body muted>No covered cities in this region. Choose All to see the nearest cities.</Body>
+          ) : (
+            uncovered.nearby.map((item, index) => {
+              const previous = uncovered.nearby[index - 1];
+              const showBand = !previous || previous.band !== item.band;
+              return (
+                <View key={item.city.id}>
+                  {showBand ? <Text style={styles.band}>{item.band}</Text> : null}
+                  <Pressable
+                    onPress={() => openCity(item.city.id)}
+                    style={styles.result}
+                    accessibilityRole="button"
+                    accessibilityLabel={"Open " + item.city.label + ", " + formatMiles(item.miles) + " away"}
+                  >
+                    <Text style={styles.resultName}>{item.city.label}</Text>
+                    <Text style={styles.resultMeta}>{formatMiles(item.miles)}</Text>
+                  </Pressable>
+                </View>
+              );
+            })
+          )}
+          <Text style={styles.footnote}>Distances are straight-line miles, not driving distance.</Text>
+        </View>
+      ) : null}
+
+      {showNoMatch ? (
+        <View style={styles.nearby}>
+          <Text style={styles.nearbyTitle}>No match for “{trimmed}”.</Text>
+          <Body muted>Check the spelling, or try a city and state, such as Gastonia, NC. You can also browse all cities.</Body>
+        </View>
+      ) : null}
+
+      {savedCities.length > 0 ? (
+        <View style={styles.savedBlock}>
+          <Text style={styles.savedLabel}>Saved</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chips}>
+            {savedCities.map((city) => (
               <Pressable
                 key={city.id}
                 onPress={() => openCity(city.id)}
-                style={styles.azRow}
+                style={styles.savedChip}
                 accessibilityRole="button"
-                accessibilityLabel={city.label}
+                accessibilityLabel={"Open saved city " + city.label}
               >
-                <Text style={styles.azName}>{city.label}</Text>
+                <Text style={styles.savedChipText}>{city.label}</Text>
               </Pressable>
             ))}
-        </ScrollView>
+          </ScrollView>
+        </View>
       ) : null}
-    </View>
+
+      <Pressable
+        onPress={() => setBrowseOpen((open) => !open)}
+        accessibilityRole="button"
+        accessibilityLabel="Browse all cities"
+      >
+        <Text style={styles.browseLink}>{browseOpen ? "Hide city list" : "Browse all cities"}</Text>
+      </Pressable>
+      {browseOpen ? (
+        <View style={styles.results}>
+          {browseCities.map((city) => (
+            <Pressable
+              key={city.id}
+              onPress={() => openCity(city.id)}
+              style={styles.result}
+              accessibilityRole="button"
+              accessibilityLabel={city.label}
+            >
+              <Text style={styles.resultName}>{city.label}</Text>
+              <Text style={styles.resultMeta}>{city.region}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Brand.navy, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6, gap: 8 },
-  top: { gap: 8, zIndex: 4, backgroundColor: Brand.navy, flexShrink: 0 },
   scroll: { flex: 1, backgroundColor: Brand.navy },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 120, gap: 12 },
   storyContent: { padding: 16, gap: 12, paddingBottom: 180 },
   search: {
-    minHeight: 48,
+    minHeight: 52,
     borderRadius: 999,
     backgroundColor: Brand.white,
     paddingHorizontal: 16,
@@ -321,7 +347,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.medium,
     color: Brand.navy,
     fontSize: 16,
-    minHeight: 48,
+    minHeight: 52,
   },
   results: {
     backgroundColor: Brand.navyCard,
@@ -337,8 +363,9 @@ const styles = StyleSheet.create({
     borderBottomColor: Brand.line,
     flexDirection: "row",
     justifyContent: "space-between",
+    gap: 12,
   },
-  resultName: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 15 },
+  resultName: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 15, flexShrink: 1 },
   resultMeta: { fontFamily: FontFamily.regular, color: Brand.muted, fontSize: 13 },
   chipRow: { flexGrow: 0, flexShrink: 0, height: 40 },
   chips: { gap: 8, alignItems: "center" },
@@ -355,6 +382,38 @@ const styles = StyleSheet.create({
   regionChipOn: { backgroundColor: Brand.white, borderColor: Brand.white },
   regionChipText: { fontFamily: FontFamily.medium, color: Brand.lightGray, fontSize: 13 },
   regionChipTextOn: { color: Brand.navy, fontFamily: FontFamily.semibold },
+  nearby: {
+    backgroundColor: Brand.navyCard,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Brand.line,
+    overflow: "hidden",
+    paddingTop: 12,
+    gap: 4,
+  },
+  nearbyTitle: {
+    fontFamily: FontFamily.semibold,
+    color: Brand.white,
+    fontSize: 15,
+    lineHeight: 22,
+    paddingHorizontal: 14,
+  },
+  band: {
+    fontFamily: FontFamily.semibold,
+    color: Brand.amber,
+    fontSize: 12,
+    paddingHorizontal: 14,
+    paddingTop: 8,
+  },
+  footnote: {
+    fontFamily: FontFamily.regular,
+    color: Brand.muted,
+    fontSize: 12,
+    lineHeight: 18,
+    paddingHorizontal: 14,
+    paddingBottom: 12,
+    paddingTop: 4,
+  },
   savedBlock: { gap: 6 },
   savedLabel: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 16 },
   savedChip: {
@@ -367,10 +426,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   savedChipText: { fontFamily: FontFamily.semibold, color: Brand.lightGray, fontSize: 13 },
-  azLink: { fontFamily: FontFamily.semibold, color: Brand.cobalt, fontSize: 14, textAlign: "center" },
-  azList: { maxHeight: 180 },
-  azRow: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Brand.line },
-  azName: { fontFamily: FontFamily.medium, color: Brand.white, fontSize: 15 },
+  browseLink: { fontFamily: FontFamily.medium, color: Brand.muted, fontSize: 14, textAlign: "center" },
   backBtn: {
     alignSelf: "flex-start",
     minHeight: 44,

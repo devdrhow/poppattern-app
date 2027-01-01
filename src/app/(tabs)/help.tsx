@@ -48,7 +48,8 @@ export default function HelpScreen() {
         <Heading>Where the data comes from</Heading>
         <Body>U.S. Census Bureau, ACS 5-year 2020–2024. American Community Survey estimates for population, income, homeownership, and rent.</Body>
         <Body>BEA Regional Price Parities, MARPP 2024. Bureau of Economic Analysis index of local prices in metropolitan areas. U.S. = 100.</Body>
-        <Body>U.S. Census Bureau, 2024 Gazetteer. City locations used to place pins on the map.</Body>
+        <Body>U.S. Census Bureau, 2024 Gazetteer. City locations used to place pins on the map, and a compact list of U.S. places so Explore can find the nearest covered cities when you search a place we do not cover yet.</Body>
+        <Body>Those nearest-city distances are straight-line miles between Gazetteer points. They are not driving distances.</Body>
         <Body>Census LEHD/LODES (optional, Phase 2). Where jobs are clustered. Shown only on 3D Map & Jobs.</Body>
         {LAYERS.map((layer) => (
           <Body key={layer.key}>

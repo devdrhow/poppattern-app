@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Ellipse, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
 import { Brand } from "@/constants/brand";
@@ -190,9 +190,8 @@ export function UsMap({
           return (
             <G
               key={city.id}
-              {...(Platform.OS === "web"
-                ? { onClick: () => onSelect(city.id) }
-                : { onPress: () => onSelect(city.id) })}
+              onPress={() => onSelect(city.id)}
+              accessibilityLabel={"Select " + city.label}
             >
               {isSel ? <Circle cx={x} cy={y} r={r + 9 * u} fill={top ? Brand.amber : Brand.cobalt} fillOpacity={0.22} /> : null}
               {isSel ? (
