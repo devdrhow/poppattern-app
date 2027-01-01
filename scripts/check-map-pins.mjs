@@ -20,5 +20,17 @@ if (!source.includes("vw / Math.max(size.w, 1)")) {
 if (!source.includes("clusterMarkers")) {
   throw new Error("Map markers that still overlap must be grouped.");
 }
+if (!source.includes("Zoom to fit these cities") || !source.includes("maxHeight: popoverMaxH") || !source.includes("height: popoverListH") || !source.includes("openCluster.cities.length * 44")) {
+  throw new Error("The city-group list must stay inside the map so Zoom to fit remains tappable.");
+}
+if (!source.includes("separateZoom") || !source.includes("Math.max(size.w, 1)")) {
+  throw new Error("Zoom to fit must use the map width so nearby cities separate on a phone-sized map.");
+}
+if (!source.includes("pairPxAtFit") || !source.includes("comfortableZoom") || !source.includes("groupFitsWhenSeparated")) {
+  throw new Error("Zoom to fit must separate nearby cities and keep a wide group framed when separation would hide it.");
+}
+if (!source.includes("GROUP_PX = 48")) {
+  throw new Error("Cities must stay grouped until their 44px tap targets no longer overlap.");
+}
 
 console.log("Map pin handler check passed: pins use onPress.");

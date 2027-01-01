@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Ellipse, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
 import { Brand, FontFamily } from "@/constants/brand";
@@ -8,8 +8,8 @@ import { CITY_XY, REGION_BOX, US_STATES, fitBox } from "@/data/map-geometry";
 import type { City, MapLayer, MapMetric, RegionFilter } from "@/data/types";
 import { canDisplay } from "@/lib/reliability";
 
-const MAX_ZOOM = 28;
-const GROUP_PX = 44;
+const MAX_ZOOM = 48;
+const GROUP_PX = 48;
 const HIT_PX = 22;
 
 function metricKey(metric: MapMetric) {
@@ -194,14 +194,19 @@ export function UsMap({
       const nextH = base[3] / next;
       const fx = (event.clientX - rect.left) / Math.max(rect.width, 1);
       const fy = (event.clientY - rect.top) / Math.max(rect.height, 1);
-      const mapX = (center?.[0] ?? base[0] + base[2] / 2) - vw / 2 + fx * vw;
-      const mapY = (center?.[1] ?? base[1] + base[3] / 2) - vh / 2 + fy * vh;
+      const shown = CITIES.filter((city) => region === "All" || city.region === region);
+      const selected = cityById(selectedId);
+      const selectedShown = shown.some((city) => city.id === selected.id);
+      const fallback: [number, number] = selectedShown ? xyOf(selected) : [base[0] + base[2] / 2, base[1] + base[3] / 2];
+      const mapX = (center?.[0] ?? fallback[0]) - vw / 2 + fx * vw;
+      const mapY = (center?.[1] ?? fallback[1]) - vh / 2 + fy * vh;
       setCenter([mapX - (fx - 0.5) * nextW, mapY - (fy - 0.5) * nextH]);
       onZoomChange(next);
+      setOpenGroup(null);
     };
     node.addEventListener("wheel", onWheel, { passive: false });
     return () => node.removeEventListener("wheel", onWheel);
-  }, [center, onZoomChange, region]);
+  }, [center, onZoomChange, region, selectedId]);
 
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -217,16 +222,48 @@ export function UsMap({
   };
 
   const zoomToCities = (cities: City[]) => {
-    const xs = cities.map((city) => xyOf(city)[0]);
-    const ys = cities.map((city) => xyOf(city)[1]);
+    const points = cities.map((city) => xyOf(city));
+    const xs = points.map((point) => point[0]);
+    const ys = points.map((point) => point[1]);
     const minX = Math.min(...xs);
     const maxX = Math.max(...xs);
     const minY = Math.min(...ys);
     const maxY = Math.max(...ys);
+    let minPair = Infinity;
+    let closeA: [number, number] = [(minX + maxX) / 2, (minY + maxY) / 2];
+    let closeB: [number, number] = closeA;
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        const dist = Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]);
+        if (dist < minPair) {
+          minPair = dist;
+          closeA = points[i];
+          closeB = points[j];
+        }
+      }
+    }
     const base = fitBox(REGION_BOX[region]);
-    const span = Math.max(maxX - minX, (maxY - minY) * (base[2] / base[3]), 18);
-    const next = clamp((base[2] / span) * 0.72, 1, MAX_ZOOM);
-    setCenter([(minX + maxX) / 2, (minY + maxY) / 2]);
+    const spanX = Math.max(maxX - minX, 2);
+    const spanY = Math.max(maxY - minY, 2);
+    const fitZoom = Math.min((base[2] * 0.62) / spanX, (base[3] * 0.62) / spanY);
+    const separateZoom =
+      Number.isFinite(minPair) && minPair > 0.05 ? ((GROUP_PX + 20) * base[2]) / (minPair * Math.max(size.w, 1)) : fitZoom;
+    const comfortableZoom =
+      Number.isFinite(minPair) && minPair > 0.05 ? (132 * base[2]) / (minPair * Math.max(size.w, 1)) : fitZoom;
+    const pairPxAtFit = Number.isFinite(minPair) ? (minPair * fitZoom * Math.max(size.w, 1)) / base[2] : GROUP_PX;
+    const separatedZoom = clamp(Math.min(Math.max(fitZoom, separateZoom), Math.max(separateZoom, comfortableZoom)), 1, MAX_ZOOM);
+    const groupFitsWhenSeparated = (spanX * separatedZoom) / base[2] <= 0.84 && (spanY * separatedZoom) / base[3] <= 0.84;
+    const canFrameSeparated = pairPxAtFit >= GROUP_PX + 8 || groupFitsWhenSeparated;
+    const next = canFrameSeparated ? clamp(pairPxAtFit >= GROUP_PX + 8 ? fitZoom : Math.max(fitZoom, separatedZoom), 1, MAX_ZOOM) : separatedZoom;
+    const nearby = points.filter(
+      (point) => Math.hypot(point[0] - closeA[0], point[1] - closeA[1]) <= 4.5 || Math.hypot(point[0] - closeB[0], point[1] - closeB[1]) <= 4.5,
+    );
+    const localFocus: [number, number] = [
+      nearby.reduce((sum, point) => sum + point[0], 0) / Math.max(nearby.length, 1),
+      nearby.reduce((sum, point) => sum + point[1], 0) / Math.max(nearby.length, 1),
+    ];
+    const focus: [number, number] = canFrameSeparated ? [(minX + maxX) / 2, (minY + maxY) / 2] : localFocus;
+    setCenter(focus);
     onZoomChange(next);
     setOpenGroup(null);
   };
@@ -255,11 +292,22 @@ export function UsMap({
 
   const openCluster = clusters.find((cluster) => cluster.id === openGroup) ?? null;
   const px = (value: number) => value * unit;
+  const popoverMaxH = Math.max(132, size.h - 16);
+  const popoverListCap = Math.max(72, Math.min(popoverMaxH - 96, size.h - 112));
+  const popoverListH = openCluster ? Math.min(popoverListCap, Math.max(44, openCluster.cities.length * 44)) : 44;
+  const popoverH = Math.min(popoverMaxH, 78 + popoverListH);
+  const popoverLeft = openCluster ? clamp(openCluster.sx - 110, 8, Math.max(8, size.w - 228)) : 8;
+  const popoverBelow = openCluster ? openCluster.sy + 18 : 8;
+  const popoverTop = openCluster
+    ? popoverBelow + popoverH <= size.h - 8
+      ? popoverBelow
+      : clamp(openCluster.sy - 18 - popoverH, 8, Math.max(8, size.h - popoverH - 8))
+    : 8;
 
   return (
     <View
       ref={wrapRef as never}
-      style={styles.wrap}
+      style={[styles.wrap, openGroup ? styles.wrapOpen : null]}
       onLayout={onLayout}
       onTouchStart={(event) => {
         const dist = touchDistance(event);
@@ -269,6 +317,7 @@ export function UsMap({
         const dist = touchDistance(event);
         if (pinch.current && dist > 0) {
           onZoomChange(clamp(pinch.current.zoom * (dist / pinch.current.dist), 1, MAX_ZOOM));
+          setOpenGroup(null);
         }
       }}
       onTouchEnd={() => {
@@ -277,7 +326,7 @@ export function UsMap({
       onStartShouldSetResponder={() => false}
     >
       <View
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, styles.mapClip]}
         onStartShouldSetResponder={() => false}
         onMoveShouldSetResponder={(event) => {
           if (!drag.current) {
@@ -306,6 +355,7 @@ export function UsMap({
           const dy = event.nativeEvent.pageY - drag.current.y;
           if (Math.hypot(dx, dy) < 6) return;
           drag.current.moved = true;
+          setOpenGroup(null);
           setCenter([drag.current.cx - (dx / size.w) * vw, drag.current.cy - (dy / size.h) * vh]);
         }}
         onResponderRelease={() => {
@@ -318,7 +368,7 @@ export function UsMap({
           height="100%"
           accessibilityLabel="Map of the contiguous United States with poppattern cities"
         >
-          <Rect x={-2000} y={-2000} width={5000} height={5000} fill={Brand.navyDeep} />
+          <Rect x={-2000} y={-2000} width={5000} height={5000} fill={Brand.navyDeep} onPress={() => setOpenGroup(null)} />
           {US_STATES.map((state) => (
             <Path
               key={state.abbr}
@@ -352,7 +402,7 @@ export function UsMap({
                 <G
                   key={cluster.id}
                   onPress={() => setOpenGroup(cluster.id)}
-                  accessibilityLabel={cluster.cities.length + " cities close together"}
+                  accessibilityLabel={cluster.cities.length + " cities close together: " + cluster.cities.map((city) => city.label).join(", ")}
                 >
                   <Circle cx={cluster.x} cy={cluster.y} r={px(11)} fill={Brand.navyCard} stroke={Brand.amber} strokeWidth={px(1.6)} />
                   <SvgText
@@ -420,23 +470,27 @@ export function UsMap({
         </Svg>
       </View>
       {openCluster ? (
-        <View style={[styles.popover, { left: clamp(openCluster.sx - 110, 8, Math.max(8, size.w - 228)), top: clamp(openCluster.sy - 28, 8, Math.max(8, size.h - 250)) }]}>
+        <View style={[styles.popover, { left: popoverLeft, top: popoverTop, maxHeight: popoverMaxH }]}>
           <Text style={styles.popoverTitle}>{openCluster.cities.length} cities here</Text>
-          {openCluster.cities.map((city) => (
-            <Pressable
-              key={city.id}
-              onPress={() => {
-                onSelect(city.id);
-                setOpenGroup(null);
-              }}
-              style={styles.popoverRow}
-              accessibilityRole="button"
-              accessibilityLabel={"Select " + city.label}
-            >
-              <Text style={styles.popoverName}>{city.label}</Text>
-              <Text style={styles.popoverStat}>{metricValue(city, metric)}</Text>
-            </Pressable>
-          ))}
+          <View style={{ height: popoverListH, overflow: "hidden" }}>
+            <ScrollView style={{ flex: 1 }} nestedScrollEnabled>
+              {openCluster.cities.map((city) => (
+                <Pressable
+                  key={city.id}
+                  onPress={() => {
+                    onSelect(city.id);
+                    setOpenGroup(null);
+                  }}
+                  style={styles.popoverRow}
+                  accessibilityRole="button"
+                  accessibilityLabel={"Select " + city.label}
+                >
+                  <Text style={styles.popoverName}>{city.label}</Text>
+                  <Text style={styles.popoverStat}>{metricValue(city, metric)}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
           <Pressable onPress={() => zoomToCities(openCluster.cities)} style={styles.zoomFit} accessibilityRole="button" accessibilityLabel="Zoom to fit these cities">
             <Text style={styles.zoomFitText}>Zoom to fit</Text>
           </Pressable>
@@ -457,6 +511,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Brand.line,
     backgroundColor: Brand.navyDeep,
+    zIndex: 1,
+  },
+  wrapOpen: {
+    zIndex: 20,
+  },
+  mapClip: {
+    overflow: "hidden",
+    borderRadius: 16,
   },
   popover: {
     position: "absolute",
@@ -467,12 +529,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 10,
     gap: 6,
-    zIndex: 5,
+    zIndex: 30,
+    overflow: "hidden",
   },
   popoverTitle: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 13 },
-  popoverRow: { flexDirection: "row", justifyContent: "space-between", gap: 8, paddingVertical: 4 },
+  popoverRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 44, paddingVertical: 8 },
   popoverName: { flex: 1, fontFamily: FontFamily.medium, color: Brand.white, fontSize: 13 },
   popoverStat: { fontFamily: FontFamily.semibold, color: Brand.lightGray, fontSize: 12 },
-  zoomFit: { marginTop: 4, minHeight: 36, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: Brand.cobaltDeep },
+  zoomFit: { marginTop: 4, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: Brand.cobaltDeep },
   zoomFitText: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 13 },
 });
