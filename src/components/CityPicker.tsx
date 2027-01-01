@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { Brand, FontFamily } from "@/constants/brand";
+import { FontFamily } from "@/constants/brand";
 import { CITY_OPTIONS, cityById } from "@/data/cities";
+import { useColors } from "@/state/Theme";
 import { Label } from "./ui";
 
 export function CityPicker({
@@ -14,6 +15,7 @@ export function CityPicker({
   value: string;
   onChange: (id: string) => void;
 }) {
+  const colors = useColors();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const selected = cityById(value);
@@ -26,18 +28,18 @@ export function CityPicker({
   return (
     <View style={styles.wrap}>
       <Label>{label}</Label>
-      <Pressable onPress={() => setOpen(true)} style={styles.button}>
-        <Text style={styles.buttonText}>{selected.label}</Text>
+      <Pressable onPress={() => setOpen(true)} style={[styles.button, { borderColor: colors.line, backgroundColor: colors.bgDeep }]}>
+        <Text style={[styles.buttonText, { color: colors.text }]}>{selected.label}</Text>
       </Pressable>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
-        <View style={styles.modal}>
-          <Text style={styles.modalTitle}>{label}</Text>
+        <View style={[styles.modal, { backgroundColor: colors.bg }]}>
+          <Text style={[styles.modalTitle, { color: colors.text }]}>{label}</Text>
           <TextInput
             value={query}
             onChangeText={setQuery}
             placeholder="Search city or state"
-            placeholderTextColor={Brand.muted}
-            style={styles.search}
+            placeholderTextColor={colors.muted}
+            style={[styles.search, { borderColor: colors.line, backgroundColor: colors.bgDeep, color: colors.text }]}
             autoFocus
           />
           <FlatList
@@ -50,14 +52,14 @@ export function CityPicker({
                   setOpen(false);
                   setQuery("");
                 }}
-                style={[styles.option, item.value === value && styles.optionOn]}
+                style={[styles.option, { borderBottomColor: colors.line }, item.value === value && { backgroundColor: colors.card }]}
               >
-                <Text style={styles.optionText}>{item.label}</Text>
+                <Text style={[styles.optionText, { color: colors.textSecondary }]}>{item.label}</Text>
               </Pressable>
             )}
           />
           <Pressable onPress={() => setOpen(false)} style={styles.close}>
-            <Text style={styles.closeText}>Close</Text>
+            <Text style={[styles.closeText, { color: colors.cobalt }]}>Close</Text>
           </Pressable>
         </View>
       </Modal>
@@ -71,19 +73,15 @@ const styles = StyleSheet.create({
     minHeight: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.navyDeep,
     justifyContent: "center",
     paddingHorizontal: 12,
   },
   buttonText: {
     fontFamily: FontFamily.semibold,
-    color: Brand.white,
     fontSize: 15,
   },
   modal: {
     flex: 1,
-    backgroundColor: Brand.navy,
     paddingTop: 56,
     paddingHorizontal: 16,
     paddingBottom: 24,
@@ -91,16 +89,12 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontFamily: FontFamily.semibold,
-    color: Brand.white,
     fontSize: 22,
   },
   search: {
     minHeight: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.navyDeep,
-    color: Brand.white,
     paddingHorizontal: 12,
     fontFamily: FontFamily.regular,
     fontSize: 16,
@@ -108,14 +102,9 @@ const styles = StyleSheet.create({
   option: {
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Brand.line,
-  },
-  optionOn: {
-    backgroundColor: Brand.navyCard,
   },
   optionText: {
     fontFamily: FontFamily.medium,
-    color: Brand.lightGray,
     fontSize: 16,
   },
   close: {
@@ -125,7 +114,6 @@ const styles = StyleSheet.create({
   },
   closeText: {
     fontFamily: FontFamily.semibold,
-    color: Brand.cobalt,
     fontSize: 16,
   },
 });

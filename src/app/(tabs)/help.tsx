@@ -1,11 +1,20 @@
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView } from "react-native";
 
-import { Body, Card, Heading, PrimaryButton, Row, SecondaryButton } from "@/components/ui";
-import { Brand } from "@/constants/brand";
+import { Body, Card, Chip, Heading, PrimaryButton, Row, SecondaryButton } from "@/components/ui";
 import { LAYERS } from "@/data/layers";
 import { useAppState } from "@/state/AppState";
+import { useColors, useTheme } from "@/state/Theme";
+import type { AppearancePreference } from "@/constants/theme";
+
+const APPEARANCE: { value: AppearancePreference; label: string }[] = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
 
 export default function HelpScreen() {
+  const colors = useColors();
+  const { preference, setPreference } = useTheme();
   const { arPermission, setArPermission, privacyFirst, setPrivacyFirst, reopenTour, openTab, reopenOnboarding, stage } = useAppState();
 
   const privacy = (
@@ -95,7 +104,16 @@ export default function HelpScreen() {
   );
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 180 }}>
+      <Card>
+        <Heading>Appearance</Heading>
+        <Body>Follow the device setting, or keep poppattern light or dark. Light is used when the device has no preference.</Body>
+        <Row>
+          {APPEARANCE.map((item) => (
+            <Chip key={item.value} label={item.label} selected={preference === item.value} onPress={() => setPreference(item.value)} />
+          ))}
+        </Row>
+      </Card>
       {privacyFirst ? (
         <>
           {privacy}
@@ -116,8 +134,3 @@ export default function HelpScreen() {
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Brand.navy },
-  content: { padding: 16, gap: 12, paddingBottom: 180 },
-});

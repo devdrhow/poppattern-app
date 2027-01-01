@@ -3,14 +3,16 @@ import { Text, View } from "react-native";
 
 import { AppHeader } from "@/components/AppHeader";
 import { Walkthrough } from "@/components/Walkthrough";
-import { Brand, FontFamily } from "@/constants/brand";
+import { FontFamily } from "@/constants/brand";
+import { useColors } from "@/state/Theme";
 
 function TabLabel({ label, focused }: { label: string; focused: boolean }) {
+  const colors = useColors();
   return (
     <Text
       style={{
         fontFamily: focused ? FontFamily.semibold : FontFamily.medium,
-        color: focused ? Brand.white : Brand.muted,
+        color: focused ? colors.text : colors.muted,
         fontSize: 10,
         textAlign: "center",
       }}
@@ -21,21 +23,22 @@ function TabLabel({ label, focused }: { label: string; focused: boolean }) {
 }
 
 export default function TabsLayout() {
+  const colors = useColors();
   return (
-    <View style={{ flex: 1, backgroundColor: Brand.navy }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <AppHeader />
       <Tabs
         screenOptions={{
           headerShown: false,
           tabBarStyle: {
-            backgroundColor: Brand.navyDeep,
-            borderTopColor: Brand.line,
+            backgroundColor: colors.bgDeep,
+            borderTopColor: colors.line,
             height: 64,
             paddingBottom: 8,
             paddingTop: 6,
           },
-          tabBarActiveTintColor: Brand.cobalt,
-          tabBarInactiveTintColor: Brand.muted,
+          tabBarActiveTintColor: colors.cobalt,
+          tabBarInactiveTintColor: colors.muted,
           tabBarIcon: () => null,
           tabBarIconStyle: { display: "none", height: 0, width: 0 },
         }}

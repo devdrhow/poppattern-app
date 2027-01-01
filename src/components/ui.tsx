@@ -10,26 +10,57 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { Brand, FontFamily } from "@/constants/brand";
+import { FontFamily } from "@/constants/brand";
+import type { ThemeColors } from "@/constants/theme";
+import { useColors } from "@/state/Theme";
 
 export function Screen({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.screen, style]}>{children}</View>;
+  const colors = useColors();
+  return <View style={[{ flex: 1, backgroundColor: colors.bg }, style]}>{children}</View>;
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  const colors = useColors();
+  return (
+    <View
+      style={[
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.line,
+          borderWidth: 1,
+          borderRadius: 16,
+          padding: 16,
+          gap: 10,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 export function Heading({ children }: { children: ReactNode }) {
-  return <Text style={styles.heading}>{children}</Text>;
+  const colors = useColors();
+  return <Text style={{ fontFamily: FontFamily.semibold, color: colors.text, fontSize: 20, lineHeight: 26 }}>{children}</Text>;
 }
 
 export function Body({ children, muted }: { children: ReactNode; muted?: boolean }) {
-  return <Text style={[styles.body, muted && styles.muted]}>{children}</Text>;
+  const colors = useColors();
+  return (
+    <Text style={{ fontFamily: FontFamily.regular, color: muted ? colors.muted : colors.textSecondary, fontSize: 15, lineHeight: 22 }}>
+      {children}
+    </Text>
+  );
 }
 
 export function Label({ children }: { children: ReactNode }) {
-  return <Text style={styles.label}>{children}</Text>;
+  const colors = useColors();
+  return (
+    <Text style={{ fontFamily: FontFamily.medium, color: colors.muted, fontSize: 12, letterSpacing: 0.3, textTransform: "uppercase" }}>
+      {children}
+    </Text>
+  );
 }
 
 export function PrimaryButton({
@@ -41,21 +72,49 @@ export function PrimaryButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.primary, pressed && styles.pressed, disabled && styles.disabled]}
+      style={({ pressed }) => [
+        {
+          backgroundColor: colors.cobaltDeep,
+          borderRadius: 12,
+          minHeight: 44,
+          paddingHorizontal: 16,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
     >
-      <Text style={styles.primaryText}>{label}</Text>
+      <Text style={{ fontFamily: FontFamily.semibold, color: colors.onAccent, fontSize: 15 }}>{label}</Text>
     </Pressable>
   );
 }
 
 export function SecondaryButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const colors = useColors();
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
-      <Text style={styles.secondaryText}>{label}</Text>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          backgroundColor: colors.raised,
+          borderColor: colors.line,
+          borderWidth: 1,
+          borderRadius: 12,
+          minHeight: 44,
+          paddingHorizontal: 16,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text style={{ fontFamily: FontFamily.semibold, color: colors.text, fontSize: 15 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -69,9 +128,20 @@ export function Chip({
   selected?: boolean;
   onPress: () => void;
 }) {
+  const colors = useColors();
   return (
-    <Pressable onPress={onPress} style={[styles.chip, selected && styles.chipOn]}>
-      <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
+    <Pressable
+      onPress={onPress}
+      style={{
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: selected ? colors.cobaltDeep : colors.line,
+        backgroundColor: selected ? colors.cobaltDeep : colors.raised,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+      }}
+    >
+      <Text style={{ fontFamily: FontFamily.medium, color: selected ? colors.onAccent : colors.textSecondary, fontSize: 13 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -87,6 +157,7 @@ export function Field({
   onChange: (v: string) => void;
   placeholder?: string;
 }) {
+  const colors = useColors();
   return (
     <View style={styles.field}>
       <Label>{label}</Label>
@@ -94,8 +165,18 @@ export function Field({
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
-        placeholderTextColor={Brand.muted}
-        style={styles.input}
+        placeholderTextColor={colors.muted}
+        style={{
+          minHeight: 44,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: colors.line,
+          backgroundColor: colors.bgDeep,
+          color: colors.text,
+          paddingHorizontal: 12,
+          fontFamily: FontFamily.regular,
+          fontSize: 16,
+        }}
         autoCorrect={false}
         autoCapitalize="none"
       />
@@ -108,11 +189,12 @@ export function Row({ children, style }: { children: ReactNode; style?: StylePro
 }
 
 export function KV({ label, value }: { label: string; value: ReactNode }) {
+  const colors = useColors();
   return (
-    <View style={styles.kv}>
-      <Text style={styles.kvLabel}>{label}</Text>
+    <View style={{ gap: 2, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line }}>
+      <Text style={{ fontFamily: FontFamily.medium, color: colors.muted, fontSize: 12 }}>{label}</Text>
       {typeof value === "string" || typeof value === "number" ? (
-        <Text style={styles.kvValue}>{value}</Text>
+        <Text style={{ fontFamily: FontFamily.semibold, color: colors.text, fontSize: 15, lineHeight: 21 }}>{value}</Text>
       ) : (
         value
       )}
@@ -120,130 +202,20 @@ export function KV({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-export function textStyle(extra?: TextStyle): TextStyle {
-  return { fontFamily: FontFamily.regular, color: Brand.lightGray, ...extra };
+export function textStyle(colors: ThemeColors, extra?: TextStyle): TextStyle {
+  return { fontFamily: FontFamily.regular, color: colors.textSecondary, ...extra };
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: Brand.navy,
-  },
-  card: {
-    backgroundColor: Brand.navyCard,
-    borderColor: Brand.line,
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-    gap: 10,
-  },
-  heading: {
-    fontFamily: FontFamily.semibold,
-    color: Brand.white,
-    fontSize: 20,
-    lineHeight: 26,
-  },
-  body: {
-    fontFamily: FontFamily.regular,
-    color: Brand.lightGray,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  muted: {
-    color: Brand.muted,
-  },
-  label: {
-    fontFamily: FontFamily.medium,
-    color: Brand.muted,
-    fontSize: 12,
-    letterSpacing: 0.3,
-    textTransform: "uppercase",
-  },
-  primary: {
-    backgroundColor: Brand.cobaltDeep,
-    borderRadius: 12,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryText: {
-    fontFamily: FontFamily.semibold,
-    color: Brand.white,
-    fontSize: 15,
-  },
-  secondary: {
-    backgroundColor: Brand.navyRaised,
-    borderColor: Brand.line,
-    borderWidth: 1,
-    borderRadius: 12,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  secondaryText: {
-    fontFamily: FontFamily.semibold,
-    color: Brand.white,
-    fontSize: 15,
-  },
-  chip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.navyRaised,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  chipOn: {
-    backgroundColor: Brand.cobaltDeep,
-    borderColor: Brand.cobaltDeep,
-  },
-  chipText: {
-    fontFamily: FontFamily.medium,
-    color: Brand.lightGray,
-    fontSize: 13,
-  },
-  chipTextOn: {
-    color: Brand.white,
-  },
   field: {
     gap: 6,
     flexGrow: 1,
-  },
-  input: {
-    minHeight: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.navyDeep,
-    color: Brand.white,
-    paddingHorizontal: 12,
-    fontFamily: FontFamily.regular,
-    fontSize: 16,
   },
   row: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
     alignItems: "center",
-  },
-  kv: {
-    gap: 2,
-    paddingVertical: 6,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Brand.line,
-  },
-  kvLabel: {
-    fontFamily: FontFamily.medium,
-    color: Brand.muted,
-    fontSize: 12,
-  },
-  kvValue: {
-    fontFamily: FontFamily.semibold,
-    color: Brand.white,
-    fontSize: 15,
-    lineHeight: 21,
   },
   pressed: {
     opacity: 0.82,

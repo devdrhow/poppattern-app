@@ -3,10 +3,14 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Logo } from "@/components/Logo";
-import { Brand, FontFamily } from "@/constants/brand";
+import { FontFamily } from "@/constants/brand";
+import type { ThemeColors } from "@/constants/theme";
+import { useColors } from "@/state/Theme";
 
 export default function LandingScreen() {
   const insets = useSafeAreaInsets();
+  const colors = useColors();
+  const styles = makeStyles(colors);
 
   if (Platform.OS !== "web") {
     return <Redirect href="/explore" />;
@@ -75,8 +79,9 @@ export default function LandingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Brand.navy },
+function makeStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: colors.bg },
   content: {
     paddingHorizontal: 20,
     paddingBottom: 48,
@@ -92,47 +97,47 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   brand: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
-  wordmark: { fontFamily: FontFamily.bold, color: Brand.white, fontSize: 22 },
-  tag: { fontFamily: FontFamily.regular, color: Brand.muted, fontSize: 12 },
+  wordmark: { fontFamily: FontFamily.bold, color: colors.text, fontSize: 22 },
+  tag: { fontFamily: FontFamily.regular, color: colors.muted, fontSize: 12 },
   navCta: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: Brand.line,
+    borderColor: colors.line,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  navCtaText: { fontFamily: FontFamily.semibold, color: Brand.lightGray, fontSize: 13 },
+  navCtaText: { fontFamily: FontFamily.semibold, color: colors.textSecondary, fontSize: 13 },
   hero: { gap: 14, paddingVertical: 12 },
   kicker: {
     fontFamily: FontFamily.semibold,
-    color: Brand.amber,
+    color: colors.amberText,
     fontSize: 13,
     letterSpacing: 0.4,
     textTransform: "uppercase",
   },
   heroTitle: {
     fontFamily: FontFamily.bold,
-    color: Brand.white,
+    color: colors.text,
     fontSize: 36,
     lineHeight: 42,
   },
   heroBody: {
     fontFamily: FontFamily.regular,
-    color: Brand.lightGray,
+    color: colors.textSecondary,
     fontSize: 17,
     lineHeight: 26,
     maxWidth: 680,
   },
   heroActions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 6 },
   primary: {
-    backgroundColor: Brand.cobaltDeep,
+    backgroundColor: colors.cobaltDeep,
     borderRadius: 12,
     minHeight: 48,
     paddingHorizontal: 18,
     alignItems: "center",
     justifyContent: "center",
   },
-  primaryText: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 16 },
+  primaryText: { fontFamily: FontFamily.semibold, color: colors.onAccent, fontSize: 16 },
   secondary: {
     borderRadius: 12,
     minHeight: 48,
@@ -140,21 +145,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: Brand.line,
+    borderColor: colors.line,
   },
-  secondaryText: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 16 },
+  secondaryText: { fontFamily: FontFamily.semibold, color: colors.text, fontSize: 16 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tile: {
     flexGrow: 1,
     flexBasis: 220,
-    backgroundColor: Brand.navyCard,
-    borderColor: Brand.line,
+    backgroundColor: colors.card,
+    borderColor: colors.line,
     borderWidth: 1,
     borderRadius: 16,
     padding: 16,
     gap: 8,
   },
-  tileTitle: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 18 },
-  tileBody: { fontFamily: FontFamily.regular, color: Brand.muted, fontSize: 14, lineHeight: 21 },
-  footer: { fontFamily: FontFamily.regular, color: Brand.muted, fontSize: 13, lineHeight: 20 },
+  tileTitle: { fontFamily: FontFamily.semibold, color: colors.text, fontSize: 18 },
+  tileBody: { fontFamily: FontFamily.regular, color: colors.muted, fontSize: 14, lineHeight: 21 },
+  footer: { fontFamily: FontFamily.regular, color: colors.muted, fontSize: 13, lineHeight: 20 },
 });
+}

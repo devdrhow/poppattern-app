@@ -16,8 +16,8 @@ import { Onboarding } from "@/components/Onboarding";
 import { SavedPanel } from "@/components/SavedPanel";
 import { ShareCard } from "@/components/ShareCard";
 import { Splash, splashAlreadySeen } from "@/components/Splash";
-import { Brand } from "@/constants/brand";
 import { AppStateProvider } from "@/state/AppState";
+import { ThemeProvider, useTheme } from "@/state/Theme";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -25,6 +25,23 @@ function markWebAppReady(): void {
   if (Platform.OS !== "web" || typeof window === "undefined") return;
   const mark = (window as Window & { __ppMarkAppReady?: () => void }).__ppMarkAppReady;
   mark?.();
+}
+
+function ThemedApp() {
+  const { scheme, colors } = useTheme();
+  return (
+    <>
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(tabs)" />
+      </Stack>
+      <Onboarding />
+      <SavedPanel />
+      <ShareCard />
+      <Splash />
+    </>
+  );
 }
 
 export default function RootLayout() {
@@ -52,17 +69,11 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <AppStateProvider>
-        <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Brand.navy } }}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(tabs)" />
-        </Stack>
-        <Onboarding />
-        <SavedPanel />
-        <ShareCard />
-        <Splash />
-      </AppStateProvider>
+      <ThemeProvider>
+        <AppStateProvider>
+          <ThemedApp />
+        </AppStateProvider>
+      </ThemeProvider>
     </GestureHandlerRootView>
   );
 }

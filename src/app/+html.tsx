@@ -5,7 +5,8 @@ const BASE = "/poppattern-app";
 
 const BOOT_CSS = `
 html,body{background:#fff}
-html.pp-splash-seen,html.pp-splash-seen body{background:#0F172A}
+html.pp-splash-seen,html.pp-splash-seen body{background:#FFFFFF;color:#0F172A}
+html.pp-theme-dark.pp-splash-seen,html.pp-theme-dark.pp-splash-seen body{background:#0F172A;color:#FFFFFF}
 #pp-boot-splash{position:fixed;inset:0;z-index:99999;background:#fff;display:flex;align-items:center;justify-content:center}
 html.pp-splash-seen #pp-boot-splash{display:none}
 #pp-boot-splash img{width:100%;height:100%;object-fit:contain}
@@ -34,10 +35,25 @@ const BOOT_JS = `
     var el=document.getElementById("pp-boot-splash");
     if(el) el.remove();
     document.documentElement.classList.add("pp-splash-seen");
+    applyTheme();
   }
   window.__ppHideBootSplash=hide;
+  function applyTheme(){
+    var pref="system";
+    try{pref=localStorage.getItem("poppattern.appearance")||"system";}catch(e){}
+    var dark=false;
+    try{
+      if(pref==="dark") dark=true;
+      else if(pref!=="light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) dark=true;
+    }catch(e){}
+    document.documentElement.classList.toggle("pp-theme-dark", dark);
+    document.documentElement.classList.toggle("pp-theme-light", !dark);
+    document.documentElement.style.colorScheme=dark?"dark":"light";
+  }
+  applyTheme();
   if(seen()){
     document.documentElement.classList.add("pp-splash-seen");
+    applyTheme();
   }
   function finish(){
     if(!window.__ppAppReady) return;

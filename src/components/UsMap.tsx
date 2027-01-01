@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Ellipse, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
-import { Brand, FontFamily } from "@/constants/brand";
+import { FontFamily } from "@/constants/brand";
+import type { ThemeColors } from "@/constants/theme";
+import { useColors } from "@/state/Theme";
 import { CITIES, cityById, cityFigures } from "@/data/cities";
 import { CITY_XY, REGION_BOX, US_STATES, fitBox } from "@/data/map-geometry";
 import type { City, MapLayer, MapMetric, RegionFilter } from "@/data/types";
@@ -106,6 +108,8 @@ export function UsMap({
   onSelect: (id: string) => void;
   onZoomChange: (zoom: number) => void;
 }) {
+  const colors = useColors();
+  const styles = makeStyles(colors);
   const [size, setSize] = useState({ w: 640, h: 400 });
   const [center, setCenter] = useState<[number, number] | null>(null);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -368,13 +372,13 @@ export function UsMap({
           height="100%"
           accessibilityLabel="Map of the contiguous United States with poppattern cities"
         >
-          <Rect x={-2000} y={-2000} width={5000} height={5000} fill={Brand.navyDeep} onPress={() => setOpenGroup(null)} />
+          <Rect x={-2000} y={-2000} width={5000} height={5000} fill={colors.mapBg} onPress={() => setOpenGroup(null)} />
           {US_STATES.map((state) => (
             <Path
               key={state.abbr}
               d={state.d}
-              fill={region === "All" || state.region === region ? Brand.navyCard : Brand.navyRaised}
-              stroke="#475569"
+              fill={region === "All" || state.region === region ? colors.mapState : colors.mapStateMuted}
+              stroke={colors.mapStroke}
               strokeWidth={px(1.1)}
               strokeLinejoin="round"
             />
@@ -389,9 +393,9 @@ export function UsMap({
                   const hgt = px(22 + 16 * (city.totalPop / 8500000));
                   return (
                     <G key={"job-" + city.id} pointerEvents="none">
-                      <Ellipse cx={bx} cy={by} rx={px(8)} ry={px(3.5)} fill="none" stroke={Brand.violet} strokeWidth={px(1.6)} />
-                      <Rect x={bx - px(2.2)} y={by - hgt} width={px(4.4)} height={hgt} rx={px(2)} fill={Brand.violet} fillOpacity={0.75} />
-                      <Ellipse cx={bx} cy={by - hgt} rx={px(2.2)} ry={px(1.1)} fill={Brand.violet} />
+                      <Ellipse cx={bx} cy={by} rx={px(8)} ry={px(3.5)} fill="none" stroke={colors.violet} strokeWidth={px(1.6)} />
+                      <Rect x={bx - px(2.2)} y={by - hgt} width={px(4.4)} height={hgt} rx={px(2)} fill={colors.violet} fillOpacity={0.75} />
+                      <Ellipse cx={bx} cy={by - hgt} rx={px(2.2)} ry={px(1.1)} fill={colors.violet} />
                     </G>
                   );
                 })
@@ -404,7 +408,7 @@ export function UsMap({
                   onPress={() => setOpenGroup(cluster.id)}
                   accessibilityLabel={cluster.cities.length + " cities close together: " + cluster.cities.map((city) => city.label).join(", ")}
                 >
-                  <Circle cx={cluster.x} cy={cluster.y} r={px(11)} fill={Brand.navyCard} stroke={Brand.amber} strokeWidth={px(1.6)} />
+                  <Circle cx={cluster.x} cy={cluster.y} r={px(11)} fill={colors.card} stroke={colors.pinAmber} strokeWidth={px(1.6)} />
                   <SvgText
                     x={cluster.x}
                     y={cluster.y}
@@ -412,7 +416,7 @@ export function UsMap({
                     alignmentBaseline="central"
                     fontSize={px(11)}
                     fontWeight="700"
-                    fill={Brand.white}
+                    fill={colors.text}
                   >
                     {String(cluster.cities.length)}
                   </SvgText>
@@ -427,9 +431,9 @@ export function UsMap({
             return (
               <G key={city.id} onPress={() => onSelect(city.id)} accessibilityLabel={"Select " + city.label}>
                 {isSel ? (
-                  <Circle cx={cluster.x} cy={cluster.y} r={px(13)} fill="none" stroke={top ? Brand.amber : Brand.cobalt} strokeWidth={px(2)} pointerEvents="none" />
+                  <Circle cx={cluster.x} cy={cluster.y} r={px(13)} fill="none" stroke={top ? colors.pinAmber : colors.pinCobalt} strokeWidth={px(2)} pointerEvents="none" />
                 ) : null}
-                <Circle cx={cluster.x} cy={cluster.y} r={r} fill={top ? Brand.amber : Brand.cobalt} stroke={Brand.navyDeep} strokeWidth={px(1.2)} />
+                <Circle cx={cluster.x} cy={cluster.y} r={r} fill={top ? colors.pinAmber : colors.pinCobalt} stroke={colors.pinStroke} strokeWidth={px(1.2)} />
                 <Circle cx={cluster.x} cy={cluster.y} r={px(HIT_PX)} fill="transparent" />
               </G>
             );
@@ -441,7 +445,7 @@ export function UsMap({
                 y1={pillAbove ? selY - px(12) : selY + px(12)}
                 x2={selX}
                 y2={pillAbove ? pillY + pillH : pillY}
-                stroke={Brand.muted}
+                stroke={colors.muted}
                 strokeWidth={px(1.2)}
               />
               <Rect
@@ -450,8 +454,8 @@ export function UsMap({
                 width={pillW}
                 height={pillH}
                 rx={pillH / 2}
-                fill={Brand.navyCard}
-                stroke={topIds.has(selected.id) ? Brand.amber : Brand.cobalt}
+                fill={colors.card}
+                stroke={topIds.has(selected.id) ? colors.pinAmber : colors.pinCobalt}
                 strokeWidth={px(1.4)}
               />
               <SvgText
@@ -461,7 +465,7 @@ export function UsMap({
                 alignmentBaseline="central"
                 fontSize={px(12)}
                 fontWeight="600"
-                fill={Brand.white}
+                fill={colors.text}
               >
                 {pillText}
               </SvgText>
@@ -502,15 +506,16 @@ export function UsMap({
 
 export const MAP_MAX_ZOOM = MAX_ZOOM;
 
-const styles = StyleSheet.create({
+function makeStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   wrap: {
     width: "100%",
     aspectRatio: 960 / 600,
     borderRadius: 16,
     overflow: "visible",
     borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.navyDeep,
+    borderColor: colors.line,
+    backgroundColor: colors.mapBg,
     zIndex: 1,
   },
   wrapOpen: {
@@ -523,8 +528,8 @@ const styles = StyleSheet.create({
   popover: {
     position: "absolute",
     width: 220,
-    backgroundColor: Brand.navyCard,
-    borderColor: Brand.line,
+    backgroundColor: colors.card,
+    borderColor: colors.line,
     borderWidth: 1,
     borderRadius: 12,
     padding: 10,
@@ -532,10 +537,11 @@ const styles = StyleSheet.create({
     zIndex: 30,
     overflow: "hidden",
   },
-  popoverTitle: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 13 },
+  popoverTitle: { fontFamily: FontFamily.semibold, color: colors.text, fontSize: 13 },
   popoverRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 44, paddingVertical: 8 },
-  popoverName: { flex: 1, fontFamily: FontFamily.medium, color: Brand.white, fontSize: 13 },
-  popoverStat: { fontFamily: FontFamily.semibold, color: Brand.lightGray, fontSize: 12 },
-  zoomFit: { marginTop: 4, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: Brand.cobaltDeep },
-  zoomFitText: { fontFamily: FontFamily.semibold, color: Brand.white, fontSize: 13 },
+  popoverName: { flex: 1, fontFamily: FontFamily.medium, color: colors.text, fontSize: 13 },
+  popoverStat: { fontFamily: FontFamily.semibold, color: colors.textSecondary, fontSize: 12 },
+  zoomFit: { marginTop: 4, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.cobaltDeep },
+  zoomFitText: { fontFamily: FontFamily.semibold, color: colors.onAccent, fontSize: 13 },
 });
+}

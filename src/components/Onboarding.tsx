@@ -3,10 +3,11 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 
 import { Logo } from "@/components/Logo";
 import { PrimaryButton, SecondaryButton } from "@/components/ui";
-import { Brand, FontFamily } from "@/constants/brand";
+import { FontFamily } from "@/constants/brand";
 import { CITIES, findCity } from "@/data/cities";
 import type { LifeStage } from "@/data/types";
 import { useAppState } from "@/state/AppState";
+import { useColors } from "@/state/Theme";
 
 const STAGES: { value: LifeStage; label: string }[] = [
   { value: "student", label: "Student" },
@@ -17,6 +18,7 @@ const STAGES: { value: LifeStage; label: string }[] = [
 ];
 
 export function Onboarding() {
+  const colors = useColors();
   const { onboardingOpen, completeOnboarding, skipOnboarding } = useAppState();
   const [step, setStep] = useState<0 | 1>(0);
   const [stage, setStage] = useState<LifeStage>("all");
@@ -31,49 +33,53 @@ export function Onboarding() {
   if (!onboardingOpen) return null;
 
   return (
-    <View style={styles.overlay} accessibilityViewIsModal>
-      <ScrollView contentContainerStyle={styles.card}>
+    <View style={[styles.overlay, { backgroundColor: colors.overlay }]} accessibilityViewIsModal>
+      <ScrollView contentContainerStyle={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
         <View style={styles.brand}>
           <Logo size={36} />
-          <Text style={styles.kicker}>Optional · stored only on this device</Text>
+          <Text style={[styles.kicker, { color: colors.muted }]}>Optional · stored only on this device</Text>
         </View>
         {step === 0 ? (
           <>
-            <Text style={styles.title}>What stage are you in?</Text>
-            <Text style={styles.body}>
+            <Text style={[styles.title, { color: colors.text }]}>What stage are you in?</Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
               This only changes which numbers show first. poppattern does not recommend where to live.
             </Text>
             {STAGES.map((item) => (
               <Pressable
                 key={item.value}
                 onPress={() => setStage(item.value)}
-                style={[styles.choice, stage === item.value && styles.choiceOn]}
+                style={[
+                  styles.choice,
+                  { borderColor: colors.line, backgroundColor: colors.raised },
+                  stage === item.value && { backgroundColor: colors.cobaltDeep, borderColor: colors.cobaltDeep },
+                ]}
               >
-                <Text style={[styles.choiceText, stage === item.value && styles.choiceTextOn]}>{item.label}</Text>
+                <Text style={[styles.choiceText, { color: stage === item.value ? colors.onAccent : colors.textSecondary }]}>{item.label}</Text>
               </Pressable>
             ))}
             <PrimaryButton label="Continue" onPress={() => setStep(1)} />
           </>
         ) : (
           <>
-            <Text style={styles.title}>Where&apos;s home now?</Text>
-            <Text style={styles.body}>
+            <Text style={[styles.title, { color: colors.text }]}>Where&apos;s home now?</Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
               If your city is one of the 88 covered places, poppattern can fill in Home on Here vs. Home.
             </Text>
             <TextInput
               value={homeQuery}
               onChangeText={setHomeQuery}
               placeholder="City or state"
-              placeholderTextColor={Brand.muted}
-              style={styles.input}
+              placeholderTextColor={colors.muted}
+              style={[styles.input, { borderColor: colors.line, backgroundColor: colors.bgDeep, color: colors.text }]}
               autoCorrect={false}
             />
             {homeQuery.trim() && !match ? (
-              <Text style={styles.note}>That city is not covered yet. You can continue without it.</Text>
+              <Text style={[styles.note, { color: colors.amberText }]}>That city is not covered yet. You can continue without it.</Text>
             ) : null}
             {suggestions.map((city) => (
-              <Pressable key={city.id} onPress={() => setHomeQuery(city.label)} style={styles.choice}>
-                <Text style={styles.choiceText}>{city.label}</Text>
+              <Pressable key={city.id} onPress={() => setHomeQuery(city.label)} style={[styles.choice, { borderColor: colors.line, backgroundColor: colors.raised }]}>
+                <Text style={[styles.choiceText, { color: colors.textSecondary }]}>{city.label}</Text>
               </Pressable>
             ))}
             <PrimaryButton
@@ -84,7 +90,7 @@ export function Onboarding() {
           </>
         )}
         <Pressable onPress={skipOnboarding} style={styles.skip}>
-          <Text style={styles.skipText}>Skip</Text>
+          <Text style={[styles.skipText, { color: colors.muted }]}>Skip</Text>
         </Pressable>
       </ScrollView>
     </View>
@@ -95,46 +101,37 @@ const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
     zIndex: 40,
-    backgroundColor: "rgba(15,23,42,0.92)",
+    backgroundColor: "transparent",
     justifyContent: "center",
     padding: 16,
   },
   card: {
-    backgroundColor: Brand.navyCard,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: Brand.line,
     padding: 18,
     gap: 10,
   },
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
-  kicker: { flex: 1, fontFamily: FontFamily.medium, color: Brand.muted, fontSize: 12 },
-  title: { fontFamily: FontFamily.bold, color: Brand.white, fontSize: 24, lineHeight: 30 },
-  body: { fontFamily: FontFamily.regular, color: Brand.lightGray, fontSize: 15, lineHeight: 22 },
+  kicker: { flex: 1, fontFamily: FontFamily.medium, fontSize: 12 },
+  title: { fontFamily: FontFamily.bold, fontSize: 24, lineHeight: 30 },
+  body: { fontFamily: FontFamily.regular, fontSize: 15, lineHeight: 22 },
   choice: {
     minHeight: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.navyRaised,
     justifyContent: "center",
     paddingHorizontal: 14,
   },
-  choiceOn: { backgroundColor: Brand.cobaltDeep, borderColor: Brand.cobaltDeep },
-  choiceText: { fontFamily: FontFamily.medium, color: Brand.lightGray, fontSize: 15 },
-  choiceTextOn: { color: Brand.white },
+  choiceText: { fontFamily: FontFamily.medium, fontSize: 15 },
   input: {
     minHeight: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: Brand.line,
-    backgroundColor: Brand.navyDeep,
-    color: Brand.white,
     paddingHorizontal: 12,
     fontFamily: FontFamily.regular,
     fontSize: 16,
   },
-  note: { fontFamily: FontFamily.medium, color: Brand.amber, fontSize: 13 },
+  note: { fontFamily: FontFamily.medium, fontSize: 13 },
   skip: { alignItems: "center", paddingVertical: 8 },
-  skipText: { fontFamily: FontFamily.semibold, color: Brand.muted, fontSize: 15 },
+  skipText: { fontFamily: FontFamily.semibold, fontSize: 15 },
 });

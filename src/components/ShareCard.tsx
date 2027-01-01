@@ -4,7 +4,9 @@ import { Modal, Platform, Pressable, Share, StyleSheet, Text, View } from "react
 import { Logo } from "@/components/Logo";
 import { PLoader } from "@/components/PLoader";
 import { PrimaryButton, SecondaryButton } from "@/components/ui";
-import { Brand, FontFamily } from "@/constants/brand";
+import { FontFamily } from "@/constants/brand";
+import type { ThemeColors } from "@/constants/theme";
+import { useColors } from "@/state/Theme";
 import { cityById, cityFigures, headlineKeys } from "@/data/cities";
 import { shareSentence } from "@/lib/stories";
 import { isReliable } from "@/lib/reliability";
@@ -12,35 +14,35 @@ import { useAppState } from "@/state/AppState";
 
 const SITE = "https://devdrhow.github.io/poppattern-app/";
 
-async function downloadWebCard(cityLabel: string, sentence: string, figures: { label: string; value: string }[]) {
+async function downloadWebCard(cityLabel: string, sentence: string, figures: { label: string; value: string }[], colors: ThemeColors) {
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 1350;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  ctx.fillStyle = Brand.navy;
+  ctx.fillStyle = colors.bg;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = Brand.lightGray;
+  ctx.fillStyle = colors.textSecondary;
   ctx.font = "600 32px Inter, sans-serif";
   ctx.fillText("poppattern · People. Data. A Bigger Picture.", 72, 110);
-  ctx.fillStyle = Brand.white;
+  ctx.fillStyle = colors.text;
   ctx.font = "700 64px Inter, sans-serif";
   ctx.fillText(cityLabel, 72, 220);
-  ctx.fillStyle = Brand.lightGray;
+  ctx.fillStyle = colors.textSecondary;
   ctx.font = "400 34px Inter, sans-serif";
   wrapText(ctx, sentence, 72, 300, 930, 46);
   figures.slice(0, 3).forEach((figure, index) => {
     const x = 72 + index * 320;
-    ctx.fillStyle = index === 1 ? Brand.amber : Brand.cobalt;
+    ctx.fillStyle = index === 1 ? colors.pinAmber : colors.pinCobalt;
     ctx.fillRect(x, 520, 280, 8);
-    ctx.fillStyle = Brand.white;
+    ctx.fillStyle = colors.text;
     ctx.font = "700 48px Inter, sans-serif";
     ctx.fillText(figure.value, x, 590);
-    ctx.fillStyle = Brand.muted;
+    ctx.fillStyle = colors.muted;
     ctx.font = "400 24px Inter, sans-serif";
     wrapText(ctx, figure.label, x, 640, 280, 32);
   });
-  ctx.fillStyle = Brand.muted;
+  ctx.fillStyle = colors.muted;
   ctx.font = "400 22px Inter, sans-serif";
   wrapText(
     ctx,
@@ -85,6 +87,7 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
 }
 
 export function ShareCard() {
+  const colors = useColors();
   const { shareCityId, setShareCityId, stage } = useAppState();
   const [busy, setBusy] = useState(false);
   if (!shareCityId) return null;
@@ -101,6 +104,7 @@ export function ShareCard() {
           city.label,
           sentence,
           keys.map((key) => ({ label: figures[key].label, value: figures[key].display })),
+          colors,
         );
       } else {
         await Share.share({
@@ -115,23 +119,23 @@ export function ShareCard() {
 
   return (
     <Modal visible animationType="slide" onRequestClose={() => setShareCityId(null)}>
-      <View style={styles.modal}>
-        <View style={styles.card}>
+      <View style={[styles.modal, { backgroundColor: colors.bg }]}>
+        <View style={[styles.card, { backgroundColor: colors.bg, borderColor: colors.line }]}>
           <View style={styles.head}>
             <Logo size={28} />
-            <Text style={styles.brand}>poppattern · People. Data. A Bigger Picture.</Text>
+            <Text style={[styles.brand, { color: colors.textSecondary }]}>poppattern · People. Data. A Bigger Picture.</Text>
           </View>
-          <Text style={styles.city}>{city.label}</Text>
-          <Text style={styles.sentence}>{sentence}</Text>
+          <Text style={[styles.city, { color: colors.text }]}>{city.label}</Text>
+          <Text style={[styles.sentence, { color: colors.textSecondary }]}>{sentence}</Text>
           <View style={styles.figures}>
             {keys.map((key, index) => (
-              <View key={key} style={[styles.figure, { borderTopColor: index === 1 ? Brand.amber : Brand.cobalt }]}>
-                <Text style={styles.figureValue}>{figures[key].display}</Text>
-                <Text style={styles.figureLabel}>{figures[key].label}</Text>
+              <View key={key} style={[styles.figure, { borderTopColor: index === 1 ? colors.pinAmber : colors.pinCobalt }]}>
+                <Text style={[styles.figureValue, { color: colors.text }]}>{figures[key].display}</Text>
+                <Text style={[styles.figureLabel, { color: colors.muted }]}>{figures[key].label}</Text>
               </View>
             ))}
           </View>
-          <Text style={styles.source}>
+          <Text style={[styles.source, { color: colors.muted }]}>
             Sources: U.S. Census ACS 2020–2024; BEA 2024. Estimates with margins of error available in the app. Free community information, not a recommendation.
           </Text>
         </View>
@@ -139,7 +143,7 @@ export function ShareCard() {
         <PrimaryButton label={Platform.OS === "web" ? "Download or share card" : "Share"} onPress={share} />
         <SecondaryButton label="Close" onPress={() => setShareCityId(null)} />
         <Pressable onPress={() => setShareCityId(null)}>
-          <Text style={styles.note}>Shared cards leave out your home city and interests.</Text>
+          <Text style={[styles.note, { color: colors.muted }]}>Shared cards leave out your home city and interests.</Text>
         </Pressable>
       </View>
     </Modal>
@@ -147,23 +151,21 @@ export function ShareCard() {
 }
 
 const styles = StyleSheet.create({
-  modal: { flex: 1, backgroundColor: Brand.navy, padding: 16, paddingTop: 48, gap: 12 },
+  modal: { flex: 1, padding: 16, paddingTop: 48, gap: 12 },
   card: {
-    backgroundColor: Brand.navy,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: Brand.line,
     padding: 20,
     gap: 14,
   },
   head: { flexDirection: "row", alignItems: "center", gap: 10 },
-  brand: { flex: 1, fontFamily: FontFamily.semibold, color: Brand.lightGray, fontSize: 13 },
-  city: { fontFamily: FontFamily.bold, color: Brand.white, fontSize: 28 },
-  sentence: { fontFamily: FontFamily.regular, color: Brand.lightGray, fontSize: 17, lineHeight: 25 },
+  brand: { flex: 1, fontFamily: FontFamily.semibold, fontSize: 13 },
+  city: { fontFamily: FontFamily.bold, fontSize: 28 },
+  sentence: { fontFamily: FontFamily.regular, fontSize: 17, lineHeight: 25 },
   figures: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   figure: { flexGrow: 1, flexBasis: 140, borderTopWidth: 4, paddingTop: 8, gap: 4 },
-  figureValue: { fontFamily: FontFamily.bold, color: Brand.white, fontSize: 22 },
-  figureLabel: { fontFamily: FontFamily.regular, color: Brand.muted, fontSize: 12, lineHeight: 17 },
-  source: { fontFamily: FontFamily.regular, color: Brand.muted, fontSize: 12, lineHeight: 18 },
-  note: { fontFamily: FontFamily.regular, color: Brand.muted, fontSize: 12, textAlign: "center" },
+  figureValue: { fontFamily: FontFamily.bold, fontSize: 22 },
+  figureLabel: { fontFamily: FontFamily.regular, fontSize: 12, lineHeight: 17 },
+  source: { fontFamily: FontFamily.regular, fontSize: 12, lineHeight: 18 },
+  note: { fontFamily: FontFamily.regular, fontSize: 12, textAlign: "center" },
 });

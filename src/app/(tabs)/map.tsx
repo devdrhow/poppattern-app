@@ -2,7 +2,9 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-nat
 
 import { MAP_MAX_ZOOM, UsMap } from "@/components/UsMap";
 import { Body, Card, Chip, Heading, KV, PrimaryButton, Row, SecondaryButton } from "@/components/ui";
-import { Brand, FontFamily } from "@/constants/brand";
+import { FontFamily } from "@/constants/brand";
+import type { ThemeColors } from "@/constants/theme";
+import { useColors } from "@/state/Theme";
 import { CITIES, cityById, cityFigures } from "@/data/cities";
 import type { MapMetric, RegionFilter } from "@/data/types";
 import { canDisplay } from "@/lib/reliability";
@@ -37,6 +39,8 @@ function metricLabel(city: ReturnType<typeof cityById>, metric: MapMetric) {
 }
 
 export default function MapScreen() {
+  const colors = useColors();
+  const styles = makeStyles(colors);
   const {
     mapMetric,
     setMapMetric,
@@ -92,8 +96,8 @@ export default function MapScreen() {
         <Switch
           value={mapLayer === "jobs"}
           onValueChange={(value) => setMapLayer(value ? "jobs" : "cities")}
-          trackColor={{ false: Brand.line, true: Brand.violet }}
-          thumbColor={Brand.white}
+          trackColor={{ false: colors.line, true: colors.violet }}
+          thumbColor={colors.white}
         />
       </View>
       <Row>
@@ -120,16 +124,16 @@ export default function MapScreen() {
 
       <Row>
         <View style={styles.legend}>
-          <View style={[styles.dot, { backgroundColor: Brand.amber }]} />
+          <View style={[styles.dot, { backgroundColor: colors.pinAmber }]} />
           <Text style={styles.legendText}>{mapMetric === "rent" ? "Lowest-rent quarter" : "Top quarter"}</Text>
         </View>
         <View style={styles.legend}>
-          <View style={[styles.dot, { backgroundColor: Brand.cobalt }]} />
+          <View style={[styles.dot, { backgroundColor: colors.pinCobalt }]} />
           <Text style={styles.legendText}>Other cities</Text>
         </View>
         {mapLayer === "jobs" ? (
           <View style={styles.legend}>
-            <View style={[styles.beacon, { backgroundColor: Brand.violet }]} />
+            <View style={[styles.beacon, { backgroundColor: colors.violet }]} />
             <Text style={styles.legendText}>Job-cluster preview beacon (12 largest cities shown, by population)</Text>
           </View>
         ) : null}
@@ -183,8 +187,9 @@ export default function MapScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Brand.navy },
+function makeStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 16, gap: 12, paddingBottom: 180 },
   switchRow: {
     flexDirection: "row",
@@ -195,11 +200,11 @@ const styles = StyleSheet.create({
   switchLabel: {
     flex: 1,
     fontFamily: FontFamily.medium,
-    color: Brand.lightGray,
+    color: colors.textSecondary,
     fontSize: 14,
   },
   legend: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%" },
-  legendText: { fontFamily: FontFamily.regular, color: Brand.muted, fontSize: 12, flexShrink: 1 },
+  legendText: { fontFamily: FontFamily.regular, color: colors.muted, fontSize: 12, flexShrink: 1 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   beacon: { width: 6, height: 12, borderRadius: 3 },
   leader: {
@@ -208,9 +213,10 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Brand.line,
+    borderBottomColor: colors.line,
   },
-  rank: { width: 20, fontFamily: FontFamily.semibold, color: Brand.muted },
-  leaderName: { flex: 1, fontFamily: FontFamily.medium, color: Brand.white, fontSize: 14 },
-  leaderValue: { fontFamily: FontFamily.semibold, color: Brand.lightGray, fontSize: 13 },
+  rank: { width: 20, fontFamily: FontFamily.semibold, color: colors.muted },
+  leaderName: { flex: 1, fontFamily: FontFamily.medium, color: colors.text, fontSize: 14 },
+  leaderValue: { fontFamily: FontFamily.semibold, color: colors.textSecondary, fontSize: 13 },
 });
+}
