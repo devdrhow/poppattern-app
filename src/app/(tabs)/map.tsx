@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
-import { UsMap } from "@/components/UsMap";
+import { MAP_MAX_ZOOM, UsMap } from "@/components/UsMap";
 import { Body, Card, Chip, Heading, KV, PrimaryButton, Row, SecondaryButton } from "@/components/ui";
 import { Brand, FontFamily } from "@/constants/brand";
 import { CITIES, cityById, cityFigures } from "@/data/cities";
@@ -97,7 +97,7 @@ export default function MapScreen() {
         />
       </View>
       <Row>
-        <SecondaryButton label="Zoom in" onPress={() => setMapZoom(Math.min(mapZoom * 1.5, 6))} />
+        <SecondaryButton label="Zoom in" onPress={() => setMapZoom(Math.min(mapZoom * 1.5, MAP_MAX_ZOOM))} />
         <SecondaryButton label="Zoom out" onPress={() => setMapZoom(Math.max(mapZoom / 1.5, 1))} />
         <SecondaryButton
           label="Reset"
@@ -115,6 +115,7 @@ export default function MapScreen() {
         selectedId={mapSelected}
         zoom={mapZoom}
         onSelect={setMapSelected}
+        onZoomChange={setMapZoom}
       />
 
       <Row>
